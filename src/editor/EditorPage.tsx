@@ -240,7 +240,7 @@ function VersionEditor({ project, version, player, styles, reload }: { project: 
           <Timeline />
         </section>
       </div>
-      {exporting && <ExportDialog project={project} versionId={version.id} styles={styles} onClose={() => setExporting(false)} />}
+      {exporting && <ExportDialog project={project} versionId={version.id} onClose={() => setExporting(false)} />}
       <ConflictDialog reload={reload} />
     </EditorContext>
   );

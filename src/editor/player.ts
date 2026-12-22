@@ -2,10 +2,9 @@ import { AudioBufferSink, VideoSampleSink, type Input, type VideoSample } from "
 import { place, toSource, totalDuration, type Placed } from "../engine/timeline";
 import type { Picture } from "../engine/render";
 import type { Segment } from "../engine/types";
+import { CUT_FADE } from "../export/sound";
 import { pictureOf, RemoteFile } from "../media/source";
 
-/** Fade on both sides of a cut, so it doesn't click. The export uses the same. */
-export const CUT_FADE = 0.005;
 /** How far ahead sound is handed to the browser. */
 const AUDIO_AHEAD = 0.6;
 /** Frames decoded ahead; covers the jump to another place in the file at a cut. */

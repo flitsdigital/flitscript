@@ -7,7 +7,7 @@ import { greeting } from "../app/format";
 import { useSearchDialog } from "../app/Search";
 import { useSession } from "../app/session";
 import { useClients, useRecent, useUnfinished } from "../data/queries";
-import { useExportJobs } from "../export/queue";
+import { statusOf, useExportJobs } from "../export/queue";
 import { isStalled, STAGE_LABEL, useJobs, type Stage } from "../upload/jobs";
 import { useUpload } from "../upload/UploadProvider";
 import { Button, Empty, Progress, Skeleton } from "../ui/kit";
@@ -132,7 +132,7 @@ function Busy() {
         const stage = job?.stage ?? (v.status as Stage);
         return { key: v.id, icon: stage === "transcribing" ? "Aa" : <Upload className="size-3.5" />, title: v.title, client: v.client.name, status: job?.waiting ? "Wacht" : STAGE_LABEL[stage], progress: stage === "transcribing" ? null : (job?.progress ?? v.progress) };
       }),
-    ...exporting.map((e) => ({ key: e.id, icon: <ArrowDown className="size-3.5" />, title: e.title, client: e.client, status: e.status === "queued" ? "Wacht" : "Exporteren", progress: e.progress })),
+    ...exporting.map((e) => ({ key: e.id, icon: <ArrowDown className="size-3.5" />, title: e.title, client: e.client, status: statusOf(e), progress: e.progress })),
   ];
   if (!rows.length) return null;
   return (
