@@ -24,7 +24,7 @@ export function StyleGallery({ client }: { client: ClientWithCount }) {
   const { stijl, terug } = useSearch({ from: "/shell/klant/$clientId" });
   const navigate = useNavigate();
   const styles = useStyles(client.id);
-  const fonts = useQuery({ queryKey: ["fonts", client.id], queryFn: () => loadClientFonts(client.id).then(() => true), staleTime: 60_000 });
+  const fonts = useQuery({ queryKey: ["fonts", client.id], queryFn: () => loadClientFonts(client.id).then(() => true), staleTime: 0 });
   const [creating, setCreating] = useState(false);
   const list = styles.data;
   const current = list?.find((s) => s.id === stijl) ?? list?.find((s) => s.id === client.default_style_id) ?? list?.[0];
@@ -201,7 +201,7 @@ function StyleEditor({ client, style, only, onOpen }: { client: ClientWithCount;
           </label>
         </div>
         <Controls client={client} style={draft} set={setDraft} />
-        <div className="flex flex-col gap-2 px-4 py-3.5">
+        <div className="sticky bottom-0 flex flex-col gap-2 rounded-b-[14px] border-t border-active bg-surface px-4 py-3.5">
           <Button variant="primary" size="lg" disabled={!dirty} loading={busy} onClick={() => void save()}>
             Opslaan
           </Button>
@@ -559,7 +559,7 @@ function Tone({ label, value, text, onChange }: { label: string; value: CaptionS
 }
 
 function FontPicker({ client, font, onChange }: { client: ClientWithCount; font: CaptionStyle["font"]; onChange: (font: CaptionStyle["font"]) => void }) {
-  const families = useFontFamilies();
+  const families = useFontFamilies(client.id);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const family = families.find((f) => f.family === font.family);
@@ -567,7 +567,7 @@ function FontPicker({ client, font, onChange }: { client: ClientWithCount; font:
     if (!file) return;
     setBusy(true);
     try {
-      const added = await addCustomFont(file); // first here: a broken file must not end up in the library
+      const added = await addCustomFont(client.id, file); // first here: a broken file must not end up in the library
       await addMedia(client, file);
       onChange({ ...font, family: added, weight: 400 });
     } catch (error) {
@@ -583,7 +583,7 @@ function FontPicker({ client, font, onChange }: { client: ClientWithCount; font:
         <Select
           label="Font"
           value={font.family}
-          options={[...families].sort((a, b) => Number(b.custom) - Number(a.custom) || a.family.localeCompare(b.family)).map((f) => ({ value: f.family, label: f.family, hint: f.custom ? "eigen" : undefined }))}
+          options={[...families].sort((a, b) => Number(!!b.clientId) - Number(!!a.clientId) || a.label.localeCompare(b.label)).map((f) => ({ value: f.family, label: f.label, hint: f.clientId ? "eigen" : undefined }))}
           onChange={(name) => onChange({ ...font, family: name, weight: nearestWeight(name, font.weight) })}
         />
         <Select label="Dikte" value={String(nearestWeight(font.family, font.weight))} options={(family?.weights ?? [font.weight]).map((w) => ({ value: String(w), label: WEIGHT[w] ?? String(w) }))} onChange={(w) => onChange({ ...font, weight: Number(w) })} />
