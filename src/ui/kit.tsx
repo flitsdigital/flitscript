@@ -315,7 +315,7 @@ export function Popover({ trigger, children, align = "center", side, className, 
     <P.Root open={open} onOpenChange={onOpenChange}>
       <P.Trigger asChild>{trigger}</P.Trigger>
       <P.Portal>
-        <P.Content align={align} side={side} sideOffset={8} collisionPadding={12} className={cn(FLOAT, "origin-(--radix-popover-content-transform-origin) p-3", className)}>
+        <P.Content align={align} side={side} sideOffset={8} collisionPadding={12} className={cn(FLOAT, "origin-(--radix-popover-content-transform-origin) p-3 focus-visible:outline-none", className)}>
           {children}
         </P.Content>
       </P.Portal>

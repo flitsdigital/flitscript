@@ -58,8 +58,9 @@ export const loadGlossary = async (clientId: string) => (await must(supabase.fro
 
 /** Adds terms, one per entry; ones that are already there are skipped. */
 export async function addTerms(client: Pick<Client, "id" | "workspace_id">, terms: readonly string[]) {
-  const existing = new Set((await loadGlossary(client.id)).map((t) => t.toLowerCase()));
-  const fresh = [...new Map(terms.map((t) => t.trim().slice(0, 49).trim()).filter((t) => t && !existing.has(t.toLowerCase())).map((t) => [t.toLowerCase(), t])).values()];
+  const seen = new Set((await loadGlossary(client.id)).map((t) => t.toLowerCase()));
+  // Set.add returns the set, so the first spelling of a term passes and the later ones do not.
+  const fresh = terms.map((t) => t.trim().slice(0, 49).trim()).filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
   if (fresh.length) await must(supabase.from("glossary_terms").insert(fresh.map((term) => ({ workspace_id: client.workspace_id, client_id: client.id, term }))));
   await invalidate("glossary");
   return fresh.length;
