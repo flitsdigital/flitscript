@@ -201,3 +201,8 @@ input[type="number"]::-webkit-inner-spin-button {
   width: 18px !important;
   height: 18px !important;
 }
+
+/* In the editor, messages stay clear of the timeline. */
+body:has([data-timeline]) [data-sonner-toaster] {
+  bottom: 236px !important;
+}

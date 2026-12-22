@@ -208,7 +208,7 @@ export function Timeline() {
 
   return (
     <>
-      <div className="flex h-14 items-center gap-3 px-3.5">
+      <div data-timeline className="flex h-14 items-center gap-3 px-3.5">
         <PlayButton player={player} />
         <Time player={player} duration={scene.duration} />
         <Tip label="Splitsen op de afspeelpositie" keys="S">

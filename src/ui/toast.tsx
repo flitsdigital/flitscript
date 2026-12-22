@@ -49,6 +49,8 @@ export const Toaster = () => (
     offset={20}
     expand
     visibleToasts={4}
+    // Above dialogs, below menus.
+    style={{ zIndex: 65 }}
     toastOptions={{
       style: { background: "#1a1a1d", border: "1px solid #2a2a2f", color: "#ededef", borderRadius: 12, fontFamily: "inherit", fontSize: 13.5, boxShadow: "0 16px 48px rgb(0 0 0 / .55)" },
       actionButtonStyle: { background: "#f4f4f5", color: "#0b0b0c", borderRadius: 999, padding: "0 12px", height: 26, fontWeight: 600 },
