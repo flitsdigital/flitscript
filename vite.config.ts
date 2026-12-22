@@ -21,7 +21,7 @@ function devApi(): Plugin {
             return res.end();
           }
           const hasBody = req.method !== "GET" && req.method !== "HEAD";
-          const request = new Request(`http://localhost${req.originalUrl}`, {
+          const request = new Request(`http://${req.headers.host}${req.originalUrl}`, {
             method: req.method,
             headers: req.headers as Record<string, string>,
             body: hasBody ? (Readable.toWeb(req) as ReadableStream) : undefined,

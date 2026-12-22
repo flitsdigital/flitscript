@@ -58,7 +58,7 @@ export const asUser = (token: string): SupabaseClient =>
     global: { headers: { authorization: `Bearer ${token}` } },
   });
 
-/** Bypasses row level security. Only for the payment webhook, which has no user. */
+/** Bypasses row level security. Only for payments and for removing a workspace or account, after the caller was checked. */
 export const asAdmin = (): SupabaseClient => createClient(env("VITE_SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 
 /** Lets a request through only for a member of the workspace. The database checks the token and the membership in one go. */
@@ -69,6 +69,15 @@ export async function requireMember(request: Request, workspaceId: string): Prom
   if (error) throw error;
   if (!data) throw new HttpError(403, "Je hebt geen toegang tot deze werkruimte.");
   return { db, usage: data as Usage };
+}
+
+/** For what costs money or cannot be undone. */
+export async function requireOwner(request: Request, workspaceId: string): Promise<{ db: SupabaseClient; usage: Usage; email: string }> {
+  const { db, usage } = await requireMember(request, workspaceId);
+  const [owned, email] = await Promise.all([db.rpc("my_owned_workspaces"), db.rpc("my_email")]);
+  if (owned.error ?? email.error) throw owned.error ?? email.error;
+  if (!(owned.data as string[]).includes(workspaceId)) throw new HttpError(403, "Alleen een eigenaar kan dit doen.");
+  return { db, usage, email: email.data as string };
 }
 
 export function requireActive(usage: Usage): void {
