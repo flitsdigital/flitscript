@@ -22,6 +22,10 @@ const HEIGHT = SOUND.top + SOUND.height + 12;
 const MAX_ZOOM = 500;
 const SNAP = 7;
 
+/** The innermost handler takes a press. Not with stopPropagation: open menus must see it too, to close. */
+const taken = new WeakSet<Event>();
+const take = (e: Pointer) => e.button === 0 && !taken.has(e.nativeEvent) && !!taken.add(e.nativeEvent);
+
 /** Follows a drag until release. Reports only real movement, so a click stays a click. */
 function follow(e: Pointer, onMove: (dx: number, event: PointerEvent) => void, onEnd?: (moved: boolean) => void) {
   const x = e.clientX;
@@ -99,7 +103,7 @@ export function Timeline() {
 
   const timeAt = (clientX: number) => Math.min(duration, Math.max(0, (clientX - scroller.current!.getBoundingClientRect().left + scroller.current!.scrollLeft - PAD) / pps));
   const scrub = (e: Pointer) => {
-    if (e.button !== 0) return;
+    if (!take(e)) return;
     player.seek(timeAt(e.clientX));
     follow(e, (_, ev) => player.seek(timeAt(ev.clientX)));
   };
@@ -113,8 +117,7 @@ export function Timeline() {
   };
   /** One drag on the timeline: always computed from how it was at the start, and one step to undo. */
   const dragDoc = (e: Pointer, next: (start: EditorDoc, dt: number) => { doc: EditorDoc; seek?: number }) => {
-    if (e.button !== 0) return;
-    e.stopPropagation();
+    if (!take(e)) return;
     e.preventDefault();
     const gesture = newId();
     const start = doc;
@@ -172,7 +175,7 @@ export function Timeline() {
     return meta ? meta.duration - meta.startTime : Infinity;
   };
   const dragSegment = (e: Pointer, segment: Placed) => {
-    if (e.button !== 0) return;
+    if (!take(e)) return;
     const others = scene.segments;
     let index = segment.index;
     follow(
@@ -280,8 +283,7 @@ export function Timeline() {
               >
                 <div
                   onPointerDown={(e) => {
-                    if (e.button !== 0) return;
-                    e.stopPropagation();
+                    if (!take(e)) return;
                     selectBlock(b);
                     player.seek(Math.max(timeAt(e.clientX), b.start));
                     follow(e, (_, ev) => player.seek(timeAt(ev.clientX)));
@@ -330,11 +332,7 @@ export function Timeline() {
                   ]}
                 >
                   <div
-                    onPointerDown={(e) => {
-                      if (e.button !== 0) return;
-                      e.stopPropagation();
-                      dragSegment(e, s);
-                    }}
+                    onPointerDown={(e) => dragSegment(e, s)}
                     className={cn("group absolute rounded-[7px] border border-white/10 hover:border-white/25", selected && "border-accent shadow-[0_0_0_1px_var(--color-accent)] hover:border-accent")}
                     style={{ left: x(s.at), width: Math.max(2, (s.end - s.at) * pps - 2), top: VIDEO.top, height: VIDEO.height }}
                   >
@@ -401,10 +399,7 @@ function Playhead({ player, pps, scroller, onPointerDown }: { player: Player; pp
     <div ref={line} className="pointer-events-none absolute inset-y-0 left-0 z-20 w-0">
       <span className="absolute top-2 bottom-2 -left-px w-0.5 rounded-full bg-paper" />
       <span
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onPointerDown(e);
-        }}
+        onPointerDown={onPointerDown}
         className="pointer-events-auto absolute top-0.5 -left-1.5 size-3 cursor-ew-resize rounded-[3px] bg-paper"
       />
     </div>

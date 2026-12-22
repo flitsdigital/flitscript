@@ -308,7 +308,7 @@ function LayersMenu() {
   return (
     <Popover
       align="end"
-      className="w-[290px] p-1.5"
+      className="w-72 p-1.5"
       trigger={
         <button type="button" className={CHIP}>
           <Layers className="size-3.5!" /> Lagen
@@ -336,7 +336,7 @@ function LayersMenu() {
               </button>
               <span className={cn("flex-1 truncate", (!l.visible || empty) && "text-faint")}>
                 {LAYER_NAME[l.id]}
-                {empty && <span className="text-xs"> · uit in deze stijl</span>}
+                {empty && <span className="text-xs"> · staat uit</span>}
               </span>
               <Toggle on={l.locked} label={l.locked ? "Ontgrendelen" : "Vergrendelen"} onClick={() => patch(l.id, { locked: !l.locked })}>
                 {l.locked ? <Lock /> : <LockOpen />}
