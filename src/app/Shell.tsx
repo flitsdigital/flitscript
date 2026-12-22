@@ -7,10 +7,10 @@ import { useActiveExports } from "../export/queue";
 import { hasJobs } from "../upload/jobs";
 import { UploadProvider } from "../upload/UploadProvider";
 import { cn } from "../ui/cn";
-import { Avatar, Badge, IconButton, Kbd, Menu, Skeleton } from "../ui/kit";
+import { Avatar, Badge, Field, FormDialog, IconButton, Input, Kbd, Menu, Skeleton } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { ClientDialog } from "./ClientDialog";
-import { acceptInvite, useInvites } from "./Onboarding";
+import { acceptInvite, createWorkspace, useInvites } from "./Onboarding";
 import { useSearchDialog } from "./Search";
 import { useSession } from "./session";
 
@@ -39,6 +39,7 @@ function Sidebar() {
   const search = useSearchDialog();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  const [newWorkspace, setNewWorkspace] = useState<string | null>(null);
 
   const openWorkspace = (id: string) => {
     setWorkspace(id);
@@ -66,9 +67,23 @@ function Sidebar() {
           ...workspaces.map((w) => ({ label: w.name, checked: w.id === workspace.id, onSelect: () => openWorkspace(w.id) })),
           ...(invites.data?.map((i) => ({ label: `Meedoen met ${i.workspace_name}`, icon: <UserPlus />, onSelect: () => void acceptInvite(i.id).then(openWorkspace, toast.error) })) ?? []),
           "-",
-          { label: "Leden uitnodigen", icon: <UserPlus />, onSelect: () => void navigate({ to: "/instellingen", search: { tab: "leden" } }) },
+          ...(workspace.role === "owner" ? [{ label: "Leden uitnodigen", icon: <UserPlus />, onSelect: () => void navigate({ to: "/instellingen", search: { tab: "leden" } }) }] : []),
+          { label: "Nieuwe werkruimte", icon: <Plus />, onSelect: () => setNewWorkspace("") },
         ]}
       />
+      <FormDialog
+        open={newWorkspace !== null}
+        onClose={() => setNewWorkspace(null)}
+        title="Nieuwe werkruimte"
+        description="Met eigen klanten, leden en een eigen abonnement."
+        submit="Werkruimte maken"
+        disabled={!newWorkspace?.trim()}
+        onSubmit={async () => openWorkspace(await createWorkspace(newWorkspace ?? ""))}
+      >
+        <Field label="Naam">
+          <Input autoFocus required maxLength={80} value={newWorkspace ?? ""} onChange={(e) => setNewWorkspace(e.target.value)} />
+        </Field>
+      </FormDialog>
 
       <button onClick={search.open} className="press flex h-9 items-center gap-2.5 rounded-[10px] border border-active bg-surface px-2.5 text-left text-muted hover:border-line2 hover:text-dim">
         <Search className="size-[15px]" />

@@ -18,6 +18,15 @@ export function useSession(): Session {
   return session;
 }
 
+/** Follows a shared link to another workspace of yours. Only once per link, so choosing a workspace by hand always wins. */
+export function useWorkspaceOf(id: string | undefined) {
+  const { workspace, workspaces, setWorkspace } = useSession();
+  useEffect(() => {
+    if (id && id !== workspace.id && workspaces.some((w) => w.id === id)) setWorkspace(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+}
+
 const LAST = "flitscript.workspace";
 export const Loading = () => (
   <div className="flex h-full items-center justify-center">

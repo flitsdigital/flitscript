@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, CloudAlert, Copy, History as HistoryIcon, Keyboard, Pencil, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useSession } from "../app/session";
+import { useSession, useWorkspaceOf } from "../app/session";
 import { ago } from "../app/format";
 import { toMessage } from "../data/db";
 import { fileUrl, freshFileUrl } from "../data/files";
@@ -73,6 +73,7 @@ function EditorSkeleton() {
 
 function OpenProject({ project, reload }: { project: Project; reload: () => void }) {
   const state = useSyncExternalStore(project.subscribe, project.getState);
+  useWorkspaceOf(state.video.workspace_id);
   const { versie } = useSearch({ from: "/video/$videoId" });
   const styles = useStyles(state.client.id);
   const version = state.versions.find((v) => v.id === versie) ?? state.versions[0];

@@ -1,9 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { BookA, FileAudio, FileVideo, Film, Image as ImageIcon, MoreHorizontal, Pencil, Plus, Trash2, Type, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { ClientDialog } from "../app/ClientDialog";
 import { bytes, plural } from "../app/format";
-import { useSession } from "../app/session";
+import { useSession, useWorkspaceOf } from "../app/session";
 import { Page } from "../app/Shell";
 import { AppError, must, supabase, type MediaItem } from "../data/db";
 import { downloadFile, putFile, uploadLarge, useFileUrl } from "../data/files";
@@ -24,13 +25,21 @@ export function ClientPage() {
   const { tab } = useSearch({ from: "/shell/klant/$clientId" });
   const clients = useClients(workspace.id);
   const client = clients.data?.find((c) => c.id === clientId);
+  const elsewhere = useQuery({
+    queryKey: ["client-workspace", clientId],
+    queryFn: async () => (await supabase.from("clients").select("workspace_id").eq("id", clientId).maybeSingle()).data?.workspace_id ?? null,
+    enabled: clients.isSuccess && !client,
+    gcTime: 0,
+  });
+  useWorkspaceOf(elsewhere.data ?? undefined);
   const upload = useUpload();
   const navigate = useNavigate();
   const styles = useStyles(clientId);
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
 
+  if (clients.error) return <Empty title="De klant kon niet worden geladen" action={<Button onClick={() => void clients.refetch()}>Opnieuw proberen</Button>} />;
   if (!client)
-    return clients.isPending ? (
+    return clients.isPending || elsewhere.isPending || (elsewhere.data && elsewhere.data !== workspace.id) ? (
       <Page>
         <Skeleton className="h-[52px] w-72" />
       </Page>
