@@ -39,8 +39,8 @@ Doe dit één keer, in deze volgorde. Sleutels zet je zelf in Vercel, nooit in d
 1. Maak een project in een EU-regio, of hervat het bestaande.
 2. Draai de migraties: `supabase link` en daarna `supabase db push`. Staat er al data van de oude tool in, maak dan eerst een back-up. Klanten en woordenlijsten verhuizen automatisch naar een werkruimte "Flits Digital"; oude projecten blijven in de database staan, maar zijn niet zichtbaar in de nieuwe app.
 3. **Authentication → Hooks:** zet *Before User Created* uit als `hook_flits_only_signup` daar aanstaat. Anders kunnen klanten geen account maken.
-4. **Authentication → Emails:** gebruik de inhoud van `supabase/templates/code.html` voor *Magic link* én *Confirm signup*. Zonder `{{ .Token }}` krijgt niemand een code.
-5. **Authentication → SMTP:** stel een eigen mailserver in. De ingebouwde van Supabase verstuurt maar een paar mails per uur.
+4. **Authentication → SMTP:** stel een eigen mailserver in. De ingebouwde van Supabase verstuurt maar een paar mails per uur. Doe dit eerst: op het gratis abonnement kun je de mailteksten anders niet aanpassen.
+5. **Authentication → Emails:** gebruik de inhoud van `supabase/templates/code.html` voor *Magic link* én *Confirm signup*. Zonder `{{ .Token }}` krijgt niemand een code.
 6. **Authentication → Providers → Email:** signups aan, *Confirm email* aan, code van 6 cijfers die 10 minuten geldig is, en minstens 60 seconden tussen twee mails.
 7. **Authentication → URL Configuration:** alleen het exacte productiedomein. Geen wildcards zoals `*.vercel.app`; daarmee kan iemand een inloglink naar een eigen site laten sturen.
 
