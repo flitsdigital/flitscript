@@ -1,0 +1,81 @@
+import { z } from "zod";
+import { HttpError, requireActive, requireMember, route } from "../server/http";
+import { abortUpload, completeUpload, createUpload, deletePrefix, listParts, partUrl, putUrl, readUrl, StorageError } from "../server/storage";
+
+const uuid = z.uuid();
+/** <workspace>/v/<video>/<file> for everything of a video, <workspace>/m/<item>/<file> for the media library. */
+const key = z.string().max(300).regex(/^[0-9a-f-]{36}\/[vm]\/[0-9a-f-]{36}\/[\w.-]+$/);
+const uploadId = z.string().min(1).max(2000);
+const part = z.number().int().min(1).max(10_000);
+const size = z.number().int().min(1).max(50e9);
+
+const body = z.intersection(
+  z.object({ workspaceId: uuid }),
+  z.discriminatedUnion("action", [
+    z.object({ action: z.literal("create"), key, size, contentType: z.string().max(100) }),
+    z.object({ action: z.literal("parts"), key, uploadId, parts: z.array(part).min(1).max(100) }),
+    z.object({ action: z.literal("uploaded"), key, uploadId }),
+    z.object({ action: z.literal("complete"), key, uploadId, parts: z.array(z.object({ part, etag: z.string().max(200) })).min(1).max(10_000) }),
+    z.object({ action: z.literal("abort"), key, uploadId }),
+    z.object({ action: z.literal("put"), key, size }),
+    z.object({ action: z.literal("read"), files: z.array(z.object({ key, download: z.string().max(200).optional() })).min(1).max(200) }),
+    z.object({ action: z.literal("delete"), what: z.enum(["video", "client", "media", "export"]), id: uuid }),
+  ]),
+);
+
+export const POST = route(async (request) => {
+  const input = body.parse(await request.json().catch(() => null));
+  const { db, usage } = await requireMember(request, input.workspaceId);
+  const prefix = `${input.workspaceId}/`;
+  const own = (k: string) => {
+    if (!k.startsWith(prefix)) throw new HttpError(403, "Je hebt geen toegang tot dit bestand.");
+    return k;
+  };
+
+  switch (input.action) {
+    case "create":
+    case "put": {
+      requireActive(usage);
+      if (usage.bytesUsed + input.size > usage.bytesLimit) throw new HttpError(402, "De opslag van je werkruimte is vol. Verwijder oude video's of kies een groter abonnement.");
+      if (input.action === "put") return Response.json({ url: await putUrl(own(input.key)) });
+      return Response.json({ uploadId: await createUpload(own(input.key), input.contentType) });
+    }
+    case "parts": {
+      own(input.key);
+      return Response.json({ urls: await Promise.all(input.parts.map((p) => partUrl(input.key, input.uploadId, p))) });
+    }
+    case "uploaded": {
+      try {
+        return Response.json({ parts: await listParts(own(input.key), input.uploadId) });
+      } catch (error) {
+        // Storage throws unfinished uploads away after a week; the browser then starts over.
+        if (error instanceof StorageError && error.status === 404) return Response.json({ parts: null });
+        throw error;
+      }
+    }
+    case "complete":
+      await completeUpload(own(input.key), input.uploadId, input.parts);
+      return Response.json({ ok: true });
+    case "abort":
+      await abortUpload(own(input.key), input.uploadId);
+      return Response.json({ ok: true });
+    case "read":
+      return Response.json({ urls: await Promise.all(input.files.map((f) => readUrl(own(f.key), f.download))) });
+    case "delete": {
+      // Rows first: a leftover file costs a fraction of a cent, a row without its file is a broken video.
+      const prefixes: string[] = [];
+      if (input.what === "client") {
+        const [videos, media] = await Promise.all([db.from("videos").select("id").eq("client_id", input.id), db.from("media_items").select("id").eq("client_id", input.id)]);
+        if (videos.error ?? media.error) throw videos.error ?? media.error;
+        prefixes.push(...videos.data!.map((v) => `${prefix}v/${v.id}/`), ...media.data!.map((m) => `${prefix}m/${m.id}/`));
+      } else if (input.what !== "export") prefixes.push(`${prefix}${input.what === "video" ? "v" : "m"}/${input.id}/`);
+      const table = { video: "videos", client: "clients", media: "media_items", export: "exports" }[input.what];
+      const { data, error } = await db.from(table).delete().eq("id", input.id).eq("workspace_id", input.workspaceId).select();
+      if (error) throw error;
+      if (!data.length) throw new HttpError(404, "Dit is al verwijderd.");
+      if (input.what === "export" && data[0].r2_key) prefixes.push(own(data[0].r2_key));
+      for (const p of prefixes) await deletePrefix(p);
+      return Response.json({ ok: true });
+    }
+  }
+});

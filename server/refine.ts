@@ -1,7 +1,20 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import type { RefineInput, Refinement } from "../src/project/types";
+import { HttpError } from "./http";
+
+export type RefineInput = {
+  words: { id: string; text: string }[];
+  groups: { id: string; wordIds: string[] }[];
+  glossary: string[];
+};
+/** Text-only changes by word id. Timing never comes from the model. */
+export type Refinement = {
+  corrections: { wordId: string; text: string }[];
+  merges: { wordIds: string[]; text: string }[];
+  accents: { groupId: string; wordIds: string[] }[];
+  notes: string[];
+};
 
 const outputSchema = z.object({
   corrections: z.array(z.object({ index: z.number().int(), text: z.string() })),
@@ -77,10 +90,9 @@ export function validateRefinement(raw: unknown, input: RefineInput): Refinement
 }
 
 export async function refine(input: RefineInput): Promise<Refinement> {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY ontbreekt op de server.");
-  const client = new Anthropic();
-  const response = await client.beta.messages.parse({
-    model: "claude-opus-5-5",
+  if (!process.env.ANTHROPIC_API_KEY) throw new HttpError(501, "ANTHROPIC_API_KEY ontbreekt op de server.");
+  const response = await new Anthropic().beta.messages.parse({
+    model: "claude-opus-5-6",
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     // On a policy decline the API retries on Anthropic's recommended fallback model.
@@ -89,8 +101,7 @@ export async function refine(input: RefineInput): Promise<Refinement> {
     system: SYSTEM,
     messages: [{ role: "user", content: buildPrompt(input) }],
   });
-  if (response.stop_reason === "refusal") throw new Error("Claude weigerde dit transcript te verwerken.");
-  if (response.stop_reason === "max_tokens") throw new Error("Het AI-antwoord was te lang en is afgebroken.");
-  if (!response.parsed_output) throw new Error("Het AI-antwoord had niet het verwachte formaat.");
+  // A refusal, a cut-off answer or one that broke the schema: the caller keeps the original transcript.
+  if (response.stop_reason !== "end_turn" || !response.parsed_output) throw new Error(`No usable answer: ${response.stop_reason}`);
   return validateRefinement(response.parsed_output, input);
 }

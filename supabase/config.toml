@@ -1,0 +1,64 @@
+# Local stack for development: `npm run services`. Production settings live in the Supabase dashboard (see README).
+project_id = "flitscript"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
+
+# Catches every mail the local stack sends: http://127.0.0.1:54324
+[inbucket]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "5GiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/**"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+
+[auth.rate_limit]
+email_sent = 100
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+max_frequency = "1s"
+otp_length = 6
+otp_expiry = 3600
+
+[auth.email.template.magic_link]
+subject = "Je inlogcode voor Flitscript: {{ .Token }}"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.confirmation]
+subject = "Je inlogcode voor Flitscript: {{ .Token }}"
+content_path = "./supabase/templates/code.html"
+
+[analytics]
+enabled = false
+
+# Stands in for Cloudflare R2: same S3 protocol, reached through the same presigned links.
+[storage.buckets.studio]
+public = false
+file_size_limit = "5GiB"

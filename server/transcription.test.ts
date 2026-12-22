@@ -23,8 +23,8 @@ describe("mapElevenLabsWords", () => {
       ],
     });
     expect(words).toEqual([
-      { id: "w0", text: "Hallo", start: 0.1, end: 0.4, confidence: 1, speaker: "speaker_0" },
-      { id: "w1", text: "wereld", start: 0.5, end: 0.9, confidence: 0.5, speaker: null },
+      { text: "Hallo", start: 0.1, end: 0.4, confidence: 1 },
+      { text: "wereld", start: 0.5, end: 0.9, confidence: 0.5 },
     ]);
   });
 

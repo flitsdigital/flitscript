@@ -1,10 +1,9 @@
-import type { Word } from "../src/project/types";
-
+export type SpokenWord = { text: string; start: number; end: number; confidence: number };
 export type TranscribeOptions = { language: string; keyterms: string[] };
 
-/** Seam for swapping speech-to-text vendors. Word times are relative to the start of the audio blob. */
+/** Seam for swapping speech-to-text vendors. Word times are relative to the start of the audio. */
 export interface TranscriptionProvider {
-  transcribe(audio: Blob, options: TranscribeOptions): Promise<Word[]>;
+  transcribe(audio: Blob, options: TranscribeOptions): Promise<SpokenWord[]>;
 }
 
 const FORBIDDEN = /[<>{}[\]\\]/;

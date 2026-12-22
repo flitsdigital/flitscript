@@ -1,14 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { PRESETS } from "../src/captions/presets";
-import { apply } from "../src/project/commands";
-import type { Project, Word } from "../src/project/types";
-import type { RefineInput } from "../src/project/types";
-import { buildPrompt, validateRefinement } from "./refine";
+import { buildPrompt, validateRefinement, type RefineInput } from "./refine";
 
 const texts = ["Heb", "je", "nou", "ook", "een", "truck", "vraag?", "Ad", "blu", "is", "geen", "brandstof."];
-const words: Word[] = texts.map((text, i) => ({ id: `w${i}`, text, start: i * 0.4, end: i * 0.4 + 0.3, confidence: 0.9, speaker: null }));
+const words = texts.map((text, i) => ({ id: `w${i}`, text }));
 const input: RefineInput = {
-  words: words.map(({ id, text }) => ({ id, text })),
+  words,
   groups: [
     { id: "g0", wordIds: ["w0", "w1", "w2", "w3"] },
     { id: "g1", wordIds: ["w4", "w5", "w6"] },
@@ -81,22 +77,5 @@ describe("validateRefinement", () => {
   it("rejects a malformed answer outright so the transcript stays untouched", () => {
     expect(() => validateRefinement({ corrections: "oops" }, input)).toThrow();
     expect(validateRefinement(empty, input)).toEqual(empty);
-  });
-});
-
-describe("refined command", () => {
-  it("applies corrections, merges with real timing, and accents", () => {
-    const project: Project = { words, groups: input.groups.map((g) => ({ ...g, start: 0, end: 5, accentWordIds: [g.wordIds[0]!] })), style: PRESETS[0]! };
-    const r = validateRefinement(
-      { corrections: [{ index: 2, text: "nu" }], merges: [{ indexes: [5, 6], text: "truckvraag?" }], accents: [{ group: 1, indexes: [5] }], notes: [] },
-      input,
-    );
-    const next = apply(project, { type: "refined", refinement: r });
-    expect(next.words.map((w) => w.text).slice(0, 7)).toEqual(["Heb", "je", "nu", "ook", "een", "truckvraag?", "Ad"]);
-    const merged = next.words.find((w) => w.id === "w5")!;
-    expect([merged.start, merged.end]).toEqual([words[5]!.start, words[6]!.end]);
-    expect(next.groups[1]!.wordIds).toEqual(["w4", "w5"]);
-    expect(next.groups[1]!.accentWordIds).toEqual(["w5"]);
-    expect(next.groups[0]!.accentWordIds).toEqual(["w0"]);
   });
 });
