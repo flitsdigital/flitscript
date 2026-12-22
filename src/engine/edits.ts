@@ -193,3 +193,21 @@ export const wordsOf = (doc: EditorDoc) => timelineWords(doc.words, place(doc.ed
 /** All text of a video, for searching. */
 export const searchText = (words: readonly Word[]) => words.map((w) => w.text).join(" ");
 
+
+export type Refinement = { corrections: { wordId: string; text: string }[]; merges: { wordIds: string[]; text: string }[] };
+/** Applies the spelling check to a fresh transcript: text only, times stay what speech recognition heard. */
+export function applyRefinement(words: readonly Word[], { corrections, merges }: Refinement): Word[] {
+  const fixes = new Map(corrections.map((c) => [c.wordId, c.text]));
+  const mergeOf = new Map(merges.map((m) => [m.wordIds[0], m]));
+  const gone = new Set(merges.flatMap((m) => m.wordIds.slice(1)));
+  return words.flatMap((w): Word[] => {
+    if (gone.has(w.id)) return [];
+    const merge = mergeOf.get(w.id);
+    if (merge) {
+      const parts = words.filter((x) => merge.wordIds.includes(x.id));
+      return [{ ...w, text: merge.text, end: parts[parts.length - 1]!.end, correctedFrom: parts.map((p) => p.text).join(" ") }];
+    }
+    const text = fixes.get(w.id);
+    return [text && text !== w.text ? { ...w, text, correctedFrom: w.text } : w];
+  });
+}

@@ -1,189 +1,203 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-
-@custom-variant dark (&:is(.dark *));
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-flits: #ffd400;
-  --color-flits-soft: #fff6c2;
-  --color-flits-deep: #e6b800;
-  --color-canvas: #f3f3f5;
+
+  /* Surfaces, darkest first. */
+  --color-ground: #0b0b0c;
+  --color-well: #0f0f11;
+  --color-panel: #121214;
+  --color-surface: #161618;
+  --color-raised: #1a1a1d;
+  --color-active: #222226;
+  --color-press: #2a2a2f;
+  --color-line: #1f1f23;
+  --color-line2: #2a2a2f;
+
+  /* Text, brightest first. `faint` still passes 4.5:1 on a panel. */
+  --color-ink: #ededef;
+  --color-soft: #c9c9cf;
+  --color-dim: #a9a9b1;
+  --color-muted: #8b8b93;
+  --color-faint: #7d7d86;
+  /* The light button. */
+  --color-paper: #f4f4f5;
+
+  --color-accent: #4c8dff;
+  --color-accent-bg: #15213a;
+  --color-accent-line: #2b4f95;
+  --color-accent-ink: #9cc1ff;
+  --color-good: #3dd68c;
+  --color-warn: #ffb454;
+  --color-bad: #ff7369;
+  --color-bad-bg: #2a1616;
+  --color-wave: #7f8cff;
+
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 48px rgb(0 0 0 / 0.55);
   /* Strong ease-out for UI motion; also drives Tailwind's `ease-out` utility. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --color-ink: #16161a;
+
+  --animate-pop-in: pop-in 160ms var(--ease-out);
+  --animate-pop-out: pop-out 110ms ease-in forwards;
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-fade-out: fade-out 110ms ease-in forwards;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes shimmer {
+    50% {
+      opacity: 0.45;
+    }
+  }
 }
 
-html,
-body,
-#root {
-  height: 100%;
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ground font-sans text-[13.5px] leading-normal text-ink antialiased;
+    font-feature-settings: "tnum", "cv11";
+    /* A tool, not a page: no rubber-banding, no accidental text selection of labels. */
+    overscroll-behavior: none;
+  }
+  button,
+  [role="button"],
+  summary {
+    cursor: default;
+  }
+  button,
+  nav,
+  label,
+  h1,
+  h2,
+  h3 {
+    user-select: none;
+  }
+  :focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(76 141 255 / 0.4);
+  }
+  ::placeholder {
+    color: var(--color-faint);
+    opacity: 1;
+  }
 }
 
-body {
-  @apply bg-canvas font-sans text-[13px] text-ink antialiased;
-}
-
-/*
- * Motion. Entrances use @starting-style, so they run once when an element mounts and need no JS.
- * Reduced motion keeps the fades and drops all movement.
- */
 @layer components {
-  /* Press feedback for buttons: subtle, because buttons are clicked all day. */
+  /* Press feedback: subtle, because buttons are clicked all day. */
   .press {
     transition:
-      color 150ms ease,
-      background-color 150ms ease,
-      transform 160ms var(--ease-out);
+      color 120ms ease,
+      background-color 120ms ease,
+      border-color 120ms ease,
+      opacity 120ms ease,
+      transform 140ms var(--ease-out);
   }
-  .press:active {
+  .press:active:not(:disabled) {
     transform: scale(0.97);
   }
-
-  /* Banners, status lines and freshly transcribed caption rows. */
+  /* Runs once when an element mounts. */
   .enter {
     transition:
       opacity 200ms var(--ease-out),
       transform 200ms var(--ease-out);
   }
-  /* Dialog panel; centered, so it scales from its own centre. */
-  .enter-pop {
-    transition:
-      opacity 200ms var(--ease-out),
-      transform 200ms var(--ease-out);
-  }
-  .enter-fade {
-    transition: opacity 150ms var(--ease-out);
-  }
-  /* The checkmark of a finished export: the one place with a little overshoot. */
-  .enter-tick {
-    transition:
-      opacity 200ms var(--ease-out),
-      transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
   @starting-style {
     .enter {
       opacity: 0;
       transform: translateY(4px);
     }
-    .enter-pop {
-      opacity: 0;
-      transform: scale(0.96);
-    }
-    .enter-fade {
-      opacity: 0;
-    }
-    .enter-tick {
-      opacity: 0;
-      transform: scale(0.6);
-    }
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .press:active {
-      transform: none;
-    }
-    @starting-style {
-      .enter,
-      .enter-pop,
-      .enter-tick {
-        transform: none;
-      }
-    }
+  /* Thin scrollbars that stay out of the way. */
+  .scroll {
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #2e2e34 transparent;
   }
 }
 
-/* Range inputs in the brand style; the native thumb is too heavy for dense panels. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-property: opacity, color, background-color, border-color !important;
+  }
+}
+
+/* Native range inputs, one look. `--fill` is the filled share, set by <Slider>. */
 input[type="range"].slider {
-  @apply h-1.5 w-full cursor-pointer appearance-none rounded-full bg-neutral-200;
+  @apply h-4 w-full cursor-default appearance-none bg-transparent;
+}
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), var(--color-press) var(--fill, 0%));
 }
 input[type="range"].slider::-webkit-slider-thumb {
-  @apply size-3.5 appearance-none rounded-full border-2 border-white bg-ink shadow;
+  @apply -mt-[5px] size-3.5 appearance-none rounded-full bg-paper;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  transition: transform 120ms var(--ease-out);
+}
+input[type="range"].slider:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
 }
 
-@theme inline {
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+/* react-colorful, sized to our popover. */
+.react-colorful {
+  width: 100% !important;
+  height: 168px !important;
 }
-
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #16161a;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: #e6b800;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+.react-colorful__saturation {
+  border-radius: 10px !important;
+  border: 0 !important;
 }
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  html {
-    @apply font-sans;
-  }
+.react-colorful__hue,
+.react-colorful__alpha {
+  height: 12px !important;
+  border-radius: 6px !important;
+  margin-top: 10px;
+}
+.react-colorful__pointer {
+  width: 18px !important;
+  height: 18px !important;
 }
