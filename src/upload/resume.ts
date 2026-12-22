@@ -9,10 +9,16 @@ function store<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBR
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
-      const request = run(db.transaction("uploads", mode).objectStore("uploads"));
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-      request.transaction!.oncomplete = () => db.close();
+      // An error thrown in here would reach nobody, and whoever waits would wait forever.
+      try {
+        const request = run(db.transaction("uploads", mode).objectStore("uploads"));
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        request.transaction!.oncomplete = () => db.close();
+      } catch (error) {
+        db.close();
+        reject(error);
+      }
     };
   });
 }

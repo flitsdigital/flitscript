@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useReducer, useSyncExternalStore } from "react";
 import { searchText, applyRefinement } from "../engine/edits";
 import { closestFormat } from "../engine/scene";
 import { newId } from "../engine/timeline";
@@ -278,6 +278,14 @@ export async function startUpload(client: Pick<Client, "id" | "name" | "workspac
 
 /** Status comes from whichever browser is uploading; silence means that tab was closed. */
 export const isStalled = (video: Pick<Video, "status" | "updated_at">) => video.status !== "ready" && video.status !== "error" && Date.now() - Date.parse(video.updated_at) > BEAT * 4;
+/** Silence changes no data, so nothing would draw again: look at the clock now and then. */
+export function useStalledCheck() {
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const timer = setInterval(tick, BEAT);
+    return () => clearInterval(timer);
+  }, []);
+}
 
 /** Continues an upload that stopped or failed. Asks for the file only when it is still needed. Must run in a click. */
 export async function resumeUpload(video: Video, client: string): Promise<void> {

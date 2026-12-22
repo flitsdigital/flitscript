@@ -5,7 +5,7 @@ import { clock, plural } from "../app/format";
 import { useSession } from "../app/session";
 import { useFileUrl } from "../data/files";
 import { remove, renameVideo, type VideoWithVersions } from "../data/queries";
-import { cancelJob, isStalled, resumeUpload, STAGE_LABEL, useJobs, type Stage } from "../upload/jobs";
+import { cancelJob, isStalled, resumeUpload, STAGE_LABEL, useJobs, useStalledCheck, type Stage } from "../upload/jobs";
 import { Button, Field, FormDialog, IconButton, Input, Menu, Progress, Skeleton } from "../ui/kit";
 import { cn } from "../ui/cn";
 import { toast } from "../ui/toast";
@@ -93,6 +93,7 @@ export function VideoCard({ video, client }: { video: VideoWithVersions; client:
 /** Uploading, preparing or transcribing; or what went wrong and how to go on. */
 function Status({ video, client }: { video: VideoWithVersions; client: string }) {
   const job = useJobs().find((j) => j.videoId === video.id);
+  useStalledCheck();
   const [busy, setBusy] = useState(false);
   const failed = !job && video.status === "error";
   const stalled = !job && isStalled(video);
@@ -112,7 +113,7 @@ function Status({ video, client }: { video: VideoWithVersions; client: string })
           <>
             <span className={cn("line-clamp-5", failed && "text-bad")}>{failed ? (video.error ?? "Er ging iets mis.") : "Upload onderbroken."}</span>
             <Button size="sm" className="h-7" loading={busy} onClick={() => void resume()}>
-              <RotateCw /> {failed ? "Opnieuw proberen" : "Hervatten"}
+              {!busy && <RotateCw />} {failed ? "Opnieuw proberen" : "Hervatten"}
             </Button>
           </>
         ) : job?.waiting ? (

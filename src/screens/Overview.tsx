@@ -8,7 +8,7 @@ import { useSearchDialog } from "../app/Search";
 import { useSession } from "../app/session";
 import { useClients, useRecent, useUnfinished } from "../data/queries";
 import { statusOf, useExportJobs } from "../export/queue";
-import { isStalled, STAGE_LABEL, useJobs, type Stage } from "../upload/jobs";
+import { isStalled, STAGE_LABEL, useJobs, useStalledCheck, type Stage } from "../upload/jobs";
 import { useUpload } from "../upload/UploadProvider";
 import { Button, Empty, Progress, Skeleton } from "../ui/kit";
 import { Duration, Thumb } from "./VideoCard";
@@ -122,6 +122,7 @@ function Welcome({ onAdd }: { onAdd: () => void }) {
 function Busy() {
   const { workspace } = useSession();
   const jobs = useJobs();
+  useStalledCheck();
   const exporting = useExportJobs();
   const { data: unfinished } = useUnfinished(workspace.id);
   const rows: { key: string; icon: ReactNode; title: string; client: string; status: string; progress: number | null }[] = [
