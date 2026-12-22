@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Klant Booton</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0C}
+a{color:inherit;text-decoration:none}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #EDEDEF; background: #0B0B0C; min-height: 940px; display: flex; flex-wrap: wrap">
+  <dc-import name="Sidebar" actief="booton" hint-size="240px,880px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; margin: 8px 8px 8px 0; border-radius: 14px; background: #121214; border: 1px solid #1F1F23; padding: 36px 44px; box-sizing: border-box; display: flex; flex-direction: column; gap: 26px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      <span style="width: 52px; height: 52px; border-radius: 14px; background: #FF8A5B; color: #0B0B0C; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center">B</span>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+        <h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em">Booton</h1>
+        <span style="font-size: 13px; color: #8B8B93">14 video’s · standaardstijl Booton bold · 9:16</span>
+      </div>
+      <button style="height: 40px; padding: 0 18px; border-radius: 20px; border: 0; background: #F4F4F5; color: #0B0B0C; font: 600 14px Inter, sans-serif; display: flex; align-items: center; gap: 8px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"></path></svg>
+        Video uploaden
+      </button>
+    </div>
+
+    <nav aria-label="Klantonderdelen" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #0B0B0C; border: 1px solid #1F1F23; align-self: flex-start; font-size: 13.5px; font-weight: 500">
+      <a href="Klant.dc.html" aria-current="page" style="height: 32px; padding: 0 14px; border-radius: 8px; background: #222226; color: #EDEDEF; display: flex; align-items: center">Video’s</a>
+      <a href="Stijl.dc.html" style="height: 32px; padding: 0 14px; border-radius: 8px; color: #8B8B93; display: flex; align-items: center">Caption styles</a>
+      <a href="#" style="height: 32px; padding: 0 14px; border-radius: 8px; color: #8B8B93; display: flex; align-items: center">Woordenlijst</a>
+      <a href="#" style="height: 32px; padding: 0 14px; border-radius: 8px; color: #8B8B93; display: flex; align-items: center">Media</a>
+    </nav>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 22px 16px">
+      <sc-for list="{{videos}}" as="v" hint-placeholder-count="6">
+        <a href="Editor.dc.html" style="display: flex; flex-direction: column; gap: 10px">
+          <div style="position: relative; height: 290px; border-radius: 12px; background: {{v.bg}}; border: 1px solid #1F1F23; overflow: hidden">
+            <sc-if value="{{v.bezig}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 0; background: rgba(11,11,12,0.55)"></div>
+              <div style="position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 10px 12px; border-radius: 10px; background: #1A1A1D; border: 1px solid #2A2A2F; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px">
+                <span style="display: flex; justify-content: space-between"><span>{{v.status}}</span><span style="color: #8B8B93">{{v.pct}}</span></span>
+                <div style="height: 4px; border-radius: 2px; background: #2A2A2F"><div style="height: 4px; border-radius: 2px; width: {{v.pct}}; background: #4C8DFF"></div></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{v.klaar}}" hint-placeholder-val="{{ true }}">
+              <span style="position: absolute; right: 8px; bottom: 8px; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: rgba(12,12,14,0.7)">{{v.duur}}</span>
+            </sc-if>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 14px; font-weight: 600">{{v.titel}}</span>
+            <span style="font-size: 12.5px; color: #8B8B93">{{v.meta}}</span>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const g = (a, b) => 'linear-gradient(160deg, ' + a + ' 0%, ' + b + ' 100%)';
+    return {
+      videos: [
+        { titel: 'Nieuwe werkplaats', meta: 'Net geüpload', duur: '1:12', bezig: true, klaar: false, status: 'Uitschrijven', pct: '64%', bg: g('#3A3A44', '#121216') },
+        { titel: 'Motor onderhoud', meta: '3 versies', duur: '0:41', bezig: false, klaar: true, bg: g('#4A3A2E', '#17130F') },
+        { titel: 'Kilometerstand', meta: '4 versies', duur: '0:41', bezig: false, klaar: true, bg: g('#4A2E2E', '#170F0F') },
+        { titel: 'Winterbanden', meta: '2 versies', duur: '0:33', bezig: false, klaar: true, bg: g('#2E3A4A', '#0F1217') },
+        { titel: 'APK-actie', meta: '1 versie', duur: '0:58', bezig: false, klaar: true, bg: g('#3E3A2A', '#15130D') },
+        { titel: 'Nieuwe monteur', meta: '1 versie', duur: '0:24', bezig: false, klaar: true, bg: g('#2E4440', '#0F1615') }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

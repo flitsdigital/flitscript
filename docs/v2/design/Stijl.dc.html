@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Caption style</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0C}
+a{color:inherit;text-decoration:none}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #EDEDEF; background: #0B0B0C; min-height: 880px; display: flex; flex-wrap: wrap">
+  <dc-import name="Sidebar" actief="booton" hint-size="240px,880px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; margin: 8px 8px 8px 0; border-radius: 14px; background: #121214; border: 1px solid #1F1F23; padding: 36px 44px; box-sizing: border-box; display: flex; flex-direction: column; gap: 26px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      <span style="width: 52px; height: 52px; border-radius: 14px; background: #FF8A5B; color: #0B0B0C; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center">B</span>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; flex: 1">Booton</h1>
+      <a href="Editor.dc.html" style="font-size: 13px; color: #8B8B93">← Terug naar Motor onderhoud</a>
+    </div>
+    <nav aria-label="Klantonderdelen" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #0B0B0C; border: 1px solid #1F1F23; align-self: flex-start; font-size: 13.5px; font-weight: 500">
+      <a href="Klant.dc.html" style="height: 32px; padding: 0 14px; border-radius: 8px; color: #8B8B93; display: flex; align-items: center">Video’s</a>
+      <a href="Stijl.dc.html" aria-current="page" style="height: 32px; padding: 0 14px; border-radius: 8px; background: #222226; color: #EDEDEF; display: flex; align-items: center">Caption styles</a>
+      <a href="#" style="height: 32px; padding: 0 14px; border-radius: 8px; color: #8B8B93; display: flex; align-items: center">Woordenlijst</a>
+      <a href="#" style="height: 32px; padding: 0 14px; border-radius: 8px; color: #8B8B93; display: flex; align-items: center">Media</a>
+    </nav>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <div style="flex: 1 1 180px; max-width: 200px; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{stijlen}}" as="s" hint-placeholder-count="3">
+          <button style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid {{s.rand}}; background: {{s.bg}}; color: #EDEDEF; font: 500 13px Inter, sans-serif; text-align: left">
+            <span style="height: 60px; border-radius: 8px; background: linear-gradient(165deg, #3A3029, #15110D); display: flex; align-items: center; justify-content: center">
+              <span style="font-size: 12px; font-weight: 800; color: #FFFFFF; background: {{s.blok}}; padding: 2px 6px; border-radius: 4px; text-transform: {{s.case}}">moet je <span style="background: {{s.accent}}; padding: 0 3px; border-radius: 3px">wel</span></span>
+            </span>
+            <span style="display: flex; justify-content: space-between; padding: 0 2px"><span>{{s.naam}}</span><span style="color: #7FB2FF">{{s.ster}}</span></span>
+          </button>
+        </sc-for>
+        <button style="height: 40px; border-radius: 12px; border: 1px dashed #34343A; background: transparent; color: #A9A9B1; font: 500 13px Inter, sans-serif">+ Nieuwe stijl</button>
+      </div>
+
+      <div style="flex: 999 1 320px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 0">
+        <div style="position: relative; width: 290px; height: 516px; border-radius: 10px; background: linear-gradient(165deg, #5A4636 0%, #2A2119 55%, #15110D 100%); overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.6)">
+          <div style="position: absolute; left: 66px; top: 110px; width: 158px; height: 216px; border-radius: 80px 80px 20px 20px; background: rgba(0,0,0,0.25)"></div>
+          <div style="position: absolute; left: 20px; right: 20px; top: 300px; display: flex; justify-content: center">
+            <span style="font-weight: 800; font-size: 22px; color: #FFFFFF; background: #17171A; padding: 6px 11px; border-radius: 8px">dan moet je <span style="background: #4C8DFF; padding: 0 5px; border-radius: 4px">wel</span></span>
+          </div>
+        </div>
+        <button style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #26262A; background: #161618; color: #EDEDEF; font: 500 13px Inter, sans-serif; display: flex; align-items: center; gap: 8px">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg>Animatie afspelen
+        </button>
+      </div>
+
+      <div style="flex: 1 1 300px; max-width: 320px; border-radius: 14px; background: #161618; border: 1px solid #222226; display: flex; flex-direction: column; font-size: 13px">
+        <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #222226">
+          <input value="Booton bold" aria-label="Naam van de stijl" style="height: 38px; padding: 0 12px; border-radius: 9px; border: 1px solid #2A2A2F; background: #0F0F11; color: #EDEDEF; font: 600 15px Inter, sans-serif">
+          <label style="display: flex; align-items: center; gap: 10px; color: #C9C9CF">
+            <span style="width: 34px; height: 20px; border-radius: 10px; background: #4C8DFF; position: relative; flex: none"><span style="position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF"></span></span>
+            Standaard voor nieuwe video’s
+          </label>
+        </div>
+        <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #222226">
+          <div style="display: flex; justify-content: space-between; font-weight: 600"><span>Tekst</span><span style="color: #6E6E76">⌃</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <span style="height: 34px; border-radius: 8px; background: #0F0F11; border: 1px solid #26262A; display: flex; align-items: center; justify-content: space-between; padding: 0 10px">Sora <span style="color: #6E6E76">⌄</span></span>
+            <span style="height: 34px; border-radius: 8px; background: #0F0F11; border: 1px solid #26262A; display: flex; align-items: center; justify-content: space-between; padding: 0 10px">Bold <span style="color: #6E6E76">⌄</span></span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; color: #A9A9B1"><span style="width: 64px">Grootte</span>
+            <div style="flex: 1; height: 4px; border-radius: 2px; background: #26262A; position: relative"><div style="width: 62%; height: 4px; border-radius: 2px; background: #4C8DFF"></div><span style="position: absolute; left: 59%; top: -5px; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF"></span></div>
+            <span style="width: 34px; text-align: right; color: #EDEDEF">67</span></div>
+          <div style="display: flex; align-items: center; gap: 10px; color: #A9A9B1"><span style="width: 64px">Letters</span>
+            <span style="display: flex; padding: 3px; border-radius: 8px; background: #0F0F11; border: 1px solid #26262A"><span style="padding: 3px 12px; border-radius: 6px; background: #2A2A30; color: #FFFFFF">Ag</span><span style="padding: 3px 12px; border-radius: 6px">AG</span></span></div>
+        </div>
+        <sc-for list="{{dicht}}" as="d" hint-placeholder-count="6">
+          <div style="padding: 13px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #222226">
+            <span style="font-weight: 600; flex: 1">{{d.titel}}</span>
+            <span style="width: 14px; height: 14px; border-radius: 4px; background: {{d.kleur}}; border: 1px solid #34343A"></span>
+            <span style="color: #8B8B93">{{d.sam}}</span>
+          </div>
+        </sc-for>
+        <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+          <button style="height: 40px; border-radius: 20px; border: 0; background: #F4F4F5; color: #0B0B0C; font: 600 14px Inter, sans-serif">Opslaan</button>
+          <span style="font-size: 12px; color: #6E6E76; text-align: center">Wordt bijgewerkt in 6 versies</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      stijlen: [
+        { naam: 'Booton bold', ster: '★', blok: '#17171A', accent: '#4C8DFF', case: 'none', bg: '#15213A', rand: '#2B4F95' },
+        { naam: 'Booton caps', ster: '', blok: 'transparent', accent: '#FF8A5B', case: 'uppercase', bg: '#161618', rand: '#222226' },
+        { naam: 'Rustig', ster: '', blok: 'transparent', accent: 'transparent', case: 'none', bg: '#161618', rand: '#222226' }
+      ],
+      dicht: [
+        { titel: 'Kleur', kleur: '#FFFFFF', sam: 'stroke 3' },
+        { titel: 'Achtergrondblok', kleur: '#17171A', sam: 'aan' },
+        { titel: 'Active word', kleur: '#4C8DFF', sam: 'blok' },
+        { titel: 'Future en past', kleur: '#8B8B93', sam: '60%' },
+        { titel: 'Opbouw', kleur: 'transparent', sam: 'max 3 woorden' },
+        { titel: 'Animatie', kleur: 'transparent', sam: 'pop' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

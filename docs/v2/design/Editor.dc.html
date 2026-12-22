@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0C}
+a{color:inherit;text-decoration:none}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #EDEDEF; background: #0B0B0C; min-height: 900px; display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; box-sizing: border-box">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; height: 52px; padding: 0 6px; font-size: 13.5px">
+    <a href="Klant.dc.html" style="display: flex; align-items: center; gap: 6px; color: #8B8B93">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Booton
+    </a>
+    <span style="color: #3A3A40">/</span>
+    <span style="font-weight: 600">Motor onderhoud</span>
+    <nav aria-label="Versies" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #141416; border: 1px solid #1F1F23; margin-left: 8px">
+      <sc-for list="{{versies}}" as="v" hint-placeholder-count="3">
+        <button onClick="{{v.kies}}" style="height: 28px; padding: 0 12px; border-radius: 7px; border: 0; background: {{v.bg}}; color: {{v.kleur}}; font: 500 13px Inter, sans-serif">{{v.naam}}</button>
+      </sc-for>
+      <button aria-label="Nieuwe versie als kopie" style="width: 28px; height: 28px; border-radius: 7px; border: 0; background: transparent; color: #8B8B93; font: 500 16px Inter, sans-serif">+</button>
+    </nav>
+    <div style="flex: 1"></div>
+    <span style="width: 30px; height: 30px; border-radius: 50%; background: #2A2A30; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">J</span>
+    <a href="Export.dc.html" style="height: 36px; padding: 0 18px; border-radius: 18px; background: #F4F4F5; color: #0B0B0C; font-weight: 600; display: flex; align-items: center">Exporteren</a>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1">
+    <section style="flex: 1 1 360px; max-width: 420px; border-radius: 14px; background: #141416; border: 1px solid #1F1F23; display: flex; flex-direction: column">
+      <div style="display: flex; align-items: center; gap: 6px; padding: 12px 14px 4px 20px">
+        <span style="font-size: 13px; font-weight: 600; flex: 1">Script</span>
+        <button aria-label="Zoeken en vervangen" style="width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: #8B8B93">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+        </button>
+        <button onClick="{{toggleLink}}" aria-pressed="{{linkAan}}" title="Aan: tekst weghalen knipt ook de video" style="height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid {{linkRand}}; background: {{linkBg}}; color: {{linkKleur}}; font: 500 12.5px Inter, sans-serif; display: flex; align-items: center; gap: 6px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+          Video meeknippen
+        </button>
+      </div>
+      <div style="position: relative; padding: 14px 24px 28px; display: flex; flex-direction: column; gap: 22px; font-size: 17px; line-height: 1.85; color: #C9C9CF">
+        <p style="margin: 0">Hoelang gaat zo’n motor eigenlijk mee? Dat leg ik je uit. Vijf, zes of zeven ton? <span style="text-decoration: line-through; color: #55555C">Eh, nee.</span> Nee, het is ruim 1 miljoen kilometer.</p>
+        <p style="margin: 0">Zo’n motor is gemaakt om de hele dag op lage toeren te draaien. Daarom heeft hij vaak twaalf versnellingen. Maar dan moet je <span style="background: #2B4F95; color: #FFFFFF; border-radius: 4px; padding: 1px 3px">wel</span> goed onderhouden. Laat <span style="border-bottom: 1.5px dashed #4C8DFF">Booton</span> je <span style="border-bottom: 1.5px dashed #4C8DFF">APK</span> doen.</p>
+        <div role="toolbar" aria-label="Acties voor geselecteerd woord" style="position: absolute; left: 132px; top: 236px; display: flex; gap: 2px; padding: 4px; background: #26262B; border: 1px solid #34343A; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5)">
+          <button style="height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #EDEDEF; font: 500 12.5px Inter, sans-serif">Accent</button>
+          <button style="height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #EDEDEF; font: 500 12.5px Inter, sans-serif">Verbergen</button>
+          <button style="height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #EDEDEF; font: 500 12.5px Inter, sans-serif">+ Woordenlijst</button>
+        </div>
+      </div>
+    </section>
+
+    <section style="flex: 999 1 420px; min-width: 0; position: relative; border-radius: 14px; background: #0F0F11; border: 1px solid #1F1F23; display: flex; align-items: center; justify-content: center; padding: 28px">
+      <div style="position: absolute; top: 12px; right: 12px; display: flex; gap: 6px">
+        <button style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #26262A; background: #161618; color: #EDEDEF; font: 500 12.5px Inter, sans-serif">9:16 ▾</button>
+        <button aria-pressed="true" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #2B4F95; background: #15213A; color: #9CC1FF; font: 500 12.5px Inter, sans-serif">Safe zone</button>
+        <button style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #26262A; background: #161618; color: #EDEDEF; font: 500 12.5px Inter, sans-serif">Lagen</button>
+      </div>
+      <div style="position: relative; width: 300px; height: 534px; border-radius: 8px; background: linear-gradient(165deg, #5A4636 0%, #2A2119 55%, #15110D 100%); overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.6)">
+        <div style="position: absolute; left: 70px; top: 120px; width: 160px; height: 220px; border-radius: 80px 80px 20px 20px; background: rgba(0,0,0,0.25)"></div>
+        <div style="position: absolute; right: 0; top: 170px; width: 52px; height: 250px; border-left: 1px dashed rgba(127,178,255,0.55); background: rgba(76,141,255,0.08)"></div>
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 104px; border-top: 1px dashed rgba(127,178,255,0.55); background: rgba(76,141,255,0.08)"></div>
+        <div style="position: absolute; left: 22px; right: 62px; top: 318px; display: flex; justify-content: center">
+          <span style="font-weight: 800; font-size: 21px; color: #FFFFFF; background: #17171A; padding: 5px 10px; border-radius: 8px; outline: 1.5px solid #4C8DFF; outline-offset: 5px">dan moet je <span style="background: #4C8DFF; padding: 0 5px; border-radius: 4px">wel</span></span>
+        </div>
+      </div>
+    </section>
+
+    <aside style="flex: 1 1 240px; max-width: 260px; border-radius: 14px; background: #141416; border: 1px solid #1F1F23; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+      <div style="font-weight: 600; padding: 0 4px 2px">Caption style</div>
+      <sc-for list="{{stijlen}}" as="s" hint-placeholder-count="3">
+        <button style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; border: 1px solid {{s.rand}}; background: {{s.bg}}; color: #EDEDEF; font: 500 13px Inter, sans-serif; text-align: left">
+          <span style="height: 54px; border-radius: 7px; background: linear-gradient(165deg, #3A3029, #15110D); display: flex; align-items: center; justify-content: center">
+            <span style="font-size: 12px; font-weight: 800; color: #FFFFFF; background: {{s.blok}}; padding: 2px 6px; border-radius: 4px; text-transform: {{s.case}}">moet je <span style="background: {{s.accent}}; padding: 0 3px; border-radius: 3px">wel</span></span>
+          </span>
+          <span style="display: flex; justify-content: space-between; padding: 0 2px"><span>{{s.naam}}</span><span style="color: #7FB2FF">{{s.ster}}</span></span>
+        </button>
+      </sc-for>
+      <a href="Stijl.dc.html" style="height: 34px; border-radius: 8px; border: 1px solid #26262A; display: flex; align-items: center; justify-content: center; font-weight: 500; color: #EDEDEF">Stijl aanpassen</a>
+      <span style="font-size: 12px; color: #6E6E76; padding: 0 4px; line-height: 1.5">Sleep de caption in de preview om hem alleen in deze versie te verplaatsen.</span>
+    </aside>
+  </div>
+
+  <section style="border-radius: 14px; background: #141416; border: 1px solid #1F1F23">
+    <div style="display: flex; align-items: center; gap: 14px; padding: 10px 14px; font-size: 13px">
+      <button aria-label="Afspelen" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: #F4F4F5; color: #0B0B0C; display: flex; align-items: center; justify-content: center">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg>
+      </button>
+      <span style="font-variant-numeric: tabular-nums; color: #EDEDEF">0:19.9 <span style="color: #6E6E76">/ 0:26.4</span></span>
+      <button style="height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid #26262A; background: #1A1A1D; color: #EDEDEF; font: 500 12.5px Inter, sans-serif; display: flex; align-items: center; gap: 6px">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"></path></svg>Split
+      </button>
+      <div style="flex: 1"></div>
+      <button aria-label="Uitzoomen" style="width: 28px; height: 28px; border-radius: 7px; border: 0; background: transparent; color: #8B8B93; font-size: 16px">−</button>
+      <div style="width: 90px; height: 4px; border-radius: 2px; background: #26262A; position: relative"><div style="width: 55%; height: 4px; border-radius: 2px; background: #8B8B93"></div><span style="position: absolute; left: 52%; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #EDEDEF"></span></div>
+      <button aria-label="Inzoomen" style="width: 28px; height: 28px; border-radius: 7px; border: 0; background: transparent; color: #8B8B93; font-size: 16px">+</button>
+    </div>
+    <div style="position: relative; padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 6px">
+      <div style="position: absolute; left: 47%; top: -6px; bottom: 8px; width: 2px; background: #F4F4F5; border-radius: 1px"><span style="position: absolute; top: 0; left: -5px; width: 12px; height: 12px; border-radius: 3px; background: #F4F4F5"></span></div>
+      <div style="display: flex; gap: 4px">
+        <sc-for list="{{blokken}}" as="b" hint-placeholder-count="6">
+          <div style="flex: {{b.w}}; height: 32px; border-radius: 7px; background: {{b.bg}}; border: 1px solid {{b.rand}}; display: flex; overflow: hidden">
+            <sc-for list="{{b.woorden}}" as="w" hint-placeholder-count="2"><span style="flex: 1; font-size: 11.5px; color: {{b.tekst}}; display: flex; align-items: center; justify-content: center; border-right: 1px solid {{b.lijn}}; white-space: nowrap">{{w}}</span></sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 3px; height: 46px">
+        <div style="flex: 34; border-radius: 7px; background: repeating-linear-gradient(90deg, #3A3029 0 44px, #2A221C 44px 46px); border: 1px solid #2A2A2F"></div>
+        <div style="flex: 66; border-radius: 7px; background: repeating-linear-gradient(90deg, #4A3A2E 0 44px, #33281F 44px 46px); border: 1px solid #2A2A2F"></div>
+      </div>
+      <svg width="100%" height="30" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true" style="display: block; border-radius: 6px; background: #101012"><path d="M0 15 L8 11 L16 19 L24 7 L32 23 L40 12 L48 18 L56 5 L64 25 L72 13 L80 17 L96 15 L104 8 L112 22 L120 10 L128 20 L136 6 L144 24 L152 12 L160 18 L176 15 L184 7 L192 23 L200 11 L208 19 L216 6 L224 24 L232 12 L240 18 L248 9 L256 21 L264 7 L272 23 L288 15 L296 10 L304 20 L312 13 L320 17 L328 8 L336 22 L344 11 L352 19 L368 15 L376 9 L384 21 L392 13 L400 15" fill="none" stroke="#7F8CFF" stroke-width="1.3"></path></svg>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { link: false, versie: 1 }; }
+  renderVals() {
+    const aan = this.state.link;
+    const gewoon = { bg: '#1C1C1F', rand: '#26262A', tekst: '#A9A9B1', lijn: '#26262A' };
+    const actief = { bg: '#15213A', rand: '#2B4F95', tekst: '#CFE0FF', lijn: '#2B4F95' };
+    return {
+      versies: ['Lang', 'Kort · hook A', 'Feed 4:5'].map((naam, i) => {
+        const a = i === this.state.versie;
+        return { naam, kies: () => this.setState({ versie: i }), bg: a ? '#2A2A30' : 'transparent', kleur: a ? '#FFFFFF' : '#8B8B93' };
+      }),
+      linkAan: aan ? 'true' : 'false',
+      toggleLink: () => this.setState({ link: !aan }),
+      linkBg: aan ? '#15213A' : 'transparent',
+      linkRand: aan ? '#2B4F95' : '#26262A',
+      linkKleur: aan ? '#9CC1FF' : '#A9A9B1',
+      stijlen: [
+        { naam: 'Booton bold', ster: '★', blok: '#17171A', accent: '#4C8DFF', case: 'none', bg: '#15213A', rand: '#2B4F95' },
+        { naam: 'Booton caps', ster: '', blok: 'transparent', accent: '#FF8A5B', case: 'uppercase', bg: 'transparent', rand: '#26262A' },
+        { naam: 'Rustig', ster: '', blok: 'transparent', accent: 'transparent', case: 'none', bg: 'transparent', rand: '#26262A' }
+      ],
+      blokken: [
+        { w: 12, woorden: ['heeft.'], ...gewoon },
+        { w: 16, woorden: ['Maar', 'dan'], ...gewoon },
+        { w: 20, woorden: ['moet', 'je', 'wel'], ...actief },
+        { w: 24, woorden: ['goed', 'onderhouden.'], ...gewoon },
+        { w: 14, woorden: ['Laat', 'Booton'], ...gewoon },
+        { w: 16, woorden: ['je', 'APK', 'doen.'], ...gewoon }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

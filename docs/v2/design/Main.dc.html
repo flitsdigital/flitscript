@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Overzicht</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0C}
+a{color:inherit;text-decoration:none}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #EDEDEF; background: #0B0B0C; min-height: 960px; display: flex; flex-wrap: wrap">
+  <dc-import name="Sidebar" actief="overzicht" hint-size="240px,880px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; margin: 8px 8px 8px 0; border-radius: 14px; background: #121214; border: 1px solid #1F1F23; padding: 56px 48px 40px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 48px">
+    <section style="width: 100%; max-width: 760px; display: flex; flex-direction: column; align-items: center; gap: 24px">
+      <h1 style="margin: 0; font-size: 36px; font-weight: 600; letter-spacing: -0.025em; text-align: center">Goedemiddag, Jordi</h1>
+      <label style="width: 100%; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 8px 0 22px; border-radius: 30px; background: #1A1A1D; border: 1px solid #2A2A2F; box-shadow: 0 0 0 6px rgba(76,141,255,0.06), 0 18px 50px rgba(76,141,255,0.10); box-sizing: border-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B8B93" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+        <input aria-label="Zoeken" placeholder="Zoek een klant, video of iets wat er gezegd wordt" style="flex: 1; border: 0; background: transparent; outline: none; color: #EDEDEF; font: 16px Inter, sans-serif">
+        <button style="height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #F4F4F5; color: #0B0B0C; font: 600 14px Inter, sans-serif; display: flex; align-items: center; gap: 8px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"></path></svg>
+          Video uploaden
+        </button>
+      </label>
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+          <a href="Klant.dc.html" style="height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #26262A; background: #161618; color: #A9A9B1; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.tint}}"></span>{{c.naam}}
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="width: 100%; max-width: 1080px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Verder waar je was</h2>
+        <span style="font-size: 13px; color: #6E6E76">Laatste 7 dagen</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px">
+        <sc-for list="{{recent}}" as="v" hint-placeholder-count="5">
+          <a href="Editor.dc.html" style="display: flex; flex-direction: column; gap: 10px">
+            <div style="position: relative; height: 280px; border-radius: 12px; background: {{v.bg}}; border: 1px solid #1F1F23; overflow: hidden">
+              <span style="position: absolute; left: 0; right: 0; bottom: 70px; text-align: center"><span style="font-size: 13px; font-weight: 800; color: #FFFFFF; background: rgba(12,12,14,0.78); padding: 3px 7px; border-radius: 5px">{{v.cap}}</span></span>
+              <span style="position: absolute; right: 8px; bottom: 8px; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: rgba(12,12,14,0.7); color: #EDEDEF">{{v.duur}}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 14px; font-weight: 600">{{v.titel}}</span>
+              <span style="font-size: 12.5px; color: #8B8B93">{{v.klant}} · {{v.versie}}</span>
+            </div>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="width: 100%; max-width: 1080px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600">Bezig</h2>
+      <div style="border-radius: 12px; border: 1px solid #1F1F23; background: #0F0F11">
+        <sc-for list="{{bezig}}" as="b" hint-placeholder-count="2">
+          <div style="display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-bottom: 1px solid #1A1A1D; font-size: 13.5px">
+            <span style="width: 28px; height: 28px; border-radius: 8px; background: #1A1A1D; display: flex; align-items: center; justify-content: center; color: #7FB2FF; font-size: 12px">{{b.icoon}}</span>
+            <span style="flex: 1"><span style="font-weight: 600">{{b.titel}}</span> <span style="color: #8B8B93">· {{b.klant}}</span></span>
+            <span style="color: #8B8B93; font-size: 13px">{{b.status}}</span>
+            <div style="width: 140px; height: 4px; border-radius: 2px; background: #222226"><div style="height: 4px; border-radius: 2px; width: {{b.pct}}; background: #4C8DFF"></div></div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const g = (a, b) => 'linear-gradient(160deg, ' + a + ' 0%, ' + b + ' 100%)';
+    return {
+      chips: [
+        { naam: 'Booton', tint: '#FF8A5B' },
+        { naam: 'Growing Emmen', tint: '#7DDB9A' },
+        { naam: 'Flits Digital', tint: '#F4F4F5' }
+      ],
+      recent: [
+        { titel: 'Motor onderhoud', klant: 'Booton', versie: 'Kort · hook A', duur: '0:26', cap: 'moet je wel', bg: g('#4A3A2E', '#17130F') },
+        { titel: 'Ondernemer in Emmen', klant: 'Growing Emmen', versie: 'Lang', duur: '0:48', cap: 'in Emmen', bg: g('#2F4A3A', '#0F1712') },
+        { titel: 'Team intro', klant: 'Flits Digital', versie: 'Lang', duur: '0:35', cap: 'dit is ons team', bg: g('#3A3A44', '#121216') },
+        { titel: 'Kilometerstand', klant: 'Booton', versie: 'Feed 4:5', duur: '0:41', cap: '1 miljoen km', bg: g('#4A2E2E', '#170F0F') },
+        { titel: 'Winterbanden', klant: 'Booton', versie: 'Lang', duur: '0:33', cap: 'nu wisselen', bg: g('#2E3A4A', '#0F1217') }
+      ],
+      bezig: [
+        { icoon: 'Aa', titel: 'Nieuwe werkplaats', klant: 'Booton', status: 'Uitschrijven', pct: '64%' },
+        { icoon: '↓', titel: 'Motor onderhoud · Kort', klant: 'Booton', status: 'Exporteren 4K', pct: '30%' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

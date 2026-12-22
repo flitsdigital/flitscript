@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Exporteren</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0C}
+a{color:inherit;text-decoration:none}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #EDEDEF; position: relative; min-height: 880px; background: #0B0B0C; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+    <div style="height: 52px"></div>
+    <div style="flex: 1; display: flex; gap: 8px">
+      <div style="width: 400px; border-radius: 14px; background: #141416"></div>
+      <div style="flex: 1; border-radius: 14px; background: #0F0F11; display: flex; align-items: center; justify-content: center"><div style="width: 300px; height: 534px; border-radius: 8px; background: linear-gradient(165deg, #5A4636, #15110D)"></div></div>
+      <div style="width: 260px; border-radius: 14px; background: #141416"></div>
+    </div>
+    <div style="height: 160px; border-radius: 14px; background: #141416"></div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,5,6,0.72); backdrop-filter: blur(2px)"></div>
+
+  <div role="dialog" aria-label="Exporteren" style="position: relative; width: 480px; max-width: calc(100% - 32px); margin: 120px auto 0; background: #18181B; border: 1px solid #2A2A2F; border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,0.6); padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; font-size: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 19px; font-weight: 600">Exporteren</h1>
+      <a href="Editor.dc.html" aria-label="Sluiten" style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #8B8B93">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <sc-for list="{{versies}}" as="v" hint-placeholder-count="3">
+        <label style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid {{v.rand}}; background: {{v.bg}}">
+          <span style="width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid {{v.vakRand}}; background: {{v.vak}}; color: #FFFFFF; font-size: 12px; display: flex; align-items: center; justify-content: center">{{v.vink}}</span>
+          <span style="width: 22px; height: 36px; border-radius: 4px; background: linear-gradient(165deg, #5A4636, #15110D)"></span>
+          <span style="flex: 1; font-weight: 500">{{v.naam}}</span>
+          <span style="font-size: 12.5px; color: #8B8B93">{{v.info}}</span>
+        </label>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #0F0F11; border: 1px solid #222226">
+      <span style="flex: 1; color: #C9C9CF">MP4 met captions · 4K · hoge kwaliteit</span>
+      <button style="border: 0; background: transparent; font: 600 13px Inter, sans-serif; color: #7FB2FF">Wijzigen</button>
+    </div>
+
+    <button style="height: 46px; border-radius: 23px; border: 0; background: #F4F4F5; color: #0B0B0C; font: 600 15px Inter, sans-serif">Exporteren</button>
+  </div>
+
+  <div role="status" style="position: absolute; right: 24px; bottom: 24px; width: 350px; background: #1C1C1F; border: 1px solid #2A2A2F; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); padding: 12px 12px 12px 14px; display: flex; align-items: center; gap: 12px; font-size: 13.5px">
+    <span style="width: 30px; height: 30px; border-radius: 50%; background: rgba(61,214,140,0.14); color: #3DD68C; display: flex; align-items: center; justify-content: center">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+    </span>
+    <span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600">Lang is klaar</span><span style="font-size: 12px; color: #8B8B93">Motor onderhoud · 4K · 182 MB</span></span>
+    <button style="height: 34px; padding: 0 14px; border-radius: 17px; border: 0; background: #F4F4F5; color: #0B0B0C; font: 600 13px Inter, sans-serif">Download</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const aan = { vink: '✓', vak: '#4C8DFF', vakRand: '#4C8DFF', bg: '#15213A', rand: '#2B4F95' };
+    const uit = { vink: '', vak: 'transparent', vakRand: '#4A4A52', bg: '#141416', rand: '#26262A' };
+    return {
+      versies: [
+        { naam: 'Kort · hook A', info: '9:16 · 0:26', ...aan },
+        { naam: 'Lang', info: '9:16 · 0:41', ...uit },
+        { naam: 'Feed 4:5', info: '4:5 · 0:26', ...uit }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
