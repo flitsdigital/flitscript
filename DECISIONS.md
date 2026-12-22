@@ -300,3 +300,8 @@ Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werk
 - De editor houdt van een lange video 256 MB in het geheugen en haalt de rest op wanneer die nodig is.
 - Bij meer dan 400 captions in beeld toont de tijdlijn geen losse blokjes, maar de vraag om in te zoomen.
 - Een antwoord van de opslag dat te kort is, telt als fout en wordt opnieuw geprobeerd.
+
+## 2026-12-22 — Account verwijderen en de proefperiode
+- Een account verwijderen kan ook vanaf het welkomstscherm. Wie zijn laatste werkruimte weghaalt, komt daar terecht en kon anders niet verder.
+- Het welkomstscherm vraagt eerst aan de database of iemand nog een proefperiode krijgt (`trial_available`), met dezelfde regel als bij het aanmaken van een werkruimte.
+- Links naar voorwaarden en privacy staan op het inlogscherm zodra `VITE_TERMS_URL` en `VITE_PRIVACY_URL` allebei zijn ingevuld.

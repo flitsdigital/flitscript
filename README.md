@@ -105,4 +105,4 @@ Loop dit door op het echte domein, met Stripe in testmodus:
 - abonnement nemen, wisselen en opzeggen;
 - werkruimte en account verwijderen.
 
-Nog zelf te regelen: algemene voorwaarden, een privacyverklaring (noem daarin dat na het verwijderen van een account een versleutelde vorm van het mailadres bewaard blijft, om een tweede proefperiode te voorkomen) en verwerkersovereenkomsten met Supabase, Cloudflare, Vercel, Stripe, ElevenLabs en Anthropic.
+Nog zelf te regelen: algemene voorwaarden en een privacyverklaring (zet de adressen in `VITE_TERMS_URL` en `VITE_PRIVACY_URL`, dan staan ze op het inlogscherm; noem daarin dat na het verwijderen van een account een versleutelde vorm van het mailadres bewaard blijft, om een tweede proefperiode te voorkomen) en verwerkersovereenkomsten met Supabase, Cloudflare, Vercel, Stripe, ElevenLabs en Anthropic.

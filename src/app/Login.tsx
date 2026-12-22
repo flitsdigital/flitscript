@@ -15,6 +15,13 @@ export const Card = ({ children }: { children: ReactNode }) => (
   </main>
 );
 
+const { VITE_TERMS_URL: TERMS, VITE_PRIVACY_URL: PRIVACY } = import.meta.env;
+const Outside = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer" className="text-soft underline decoration-line2 underline-offset-3 hover:text-ink">
+    {children}
+  </a>
+);
+
 function explain(error: { code?: string; status?: number; message: string }): string {
   if (error.code === "otp_expired") return "Deze code klopt niet of is verlopen.";
   if (error.status === 429 || error.code === "over_email_send_rate_limit") return "Je hebt net een code aangevraagd. Wacht een minuut en probeer het opnieuw.";
@@ -150,6 +157,11 @@ export function Login() {
           <Button type="submit" variant="primary" size="lg" loading={busy} className="h-11">
             Stuur code
           </Button>
+          {TERMS && PRIVACY && (
+            <p className="text-center text-[13px] text-balance text-muted">
+              Met een account ga je akkoord met de <Outside href={TERMS}>voorwaarden</Outside>. Lees ook de <Outside href={PRIVACY}>privacyverklaring</Outside>.
+            </p>
+          )}
         </form>
       )}
     </Card>

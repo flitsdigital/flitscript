@@ -855,6 +855,7 @@ export type Database = {
       }
       is_flits: { Args: never; Returns: boolean }
       my_email: { Args: never; Returns: string }
+      trial_available: { Args: never; Returns: boolean }
       my_invites: {
         Args: never
         Returns: {

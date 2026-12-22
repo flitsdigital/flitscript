@@ -1,6 +1,6 @@
 -- Two agencies that must never see or touch each other's rows. Run with `supabase test db`.
 begin;
-select plan(50);
+select plan(52);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'anna.berg@een.test'),
@@ -17,7 +17,9 @@ select is((select name from public.profiles where email = 'anna.berg@een.test'),
 
 -- Agency one
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a', 'anna.berg@een.test');
+select ok(public.trial_available(), 'someone new is offered a trial');
 insert into ids select 'ws1', public.create_workspace('Bureau Een');
+select ok(not public.trial_available(), 'and only once');
 select throws_ok($$select public.create_workspace('Nog een proef')$$, 'P0001', null, 'one trial per person');
 insert into public.clients (id, workspace_id, name) select '10000000-0000-0000-0000-000000000001', id, 'Klant Een' from ids where name = 'ws1';
 insert into public.caption_styles (id, workspace_id, client_id, name, config) select '20000000-0000-0000-0000-000000000001', id, '10000000-0000-0000-0000-000000000001', 'Bold', '{}' from ids where name = 'ws1';

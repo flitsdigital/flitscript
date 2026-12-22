@@ -2,6 +2,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Mail, MoreHorizontal, UserPlus } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { bytes, plural } from "../app/format";
+import { ConfirmByName, DeleteAccount } from "../app/DeleteAccount";
 import { useSession } from "../app/session";
 import { useTitle } from "../app/title";
 import { Page } from "../app/Shell";
@@ -10,7 +11,6 @@ import { invalidate, useMembers, usePlans, useUsage } from "../data/queries";
 import { Avatar, Button, Field, FormDialog, IconButton, Input, Menu, Progress, Skeleton } from "../ui/kit";
 import { cn } from "../ui/cn";
 import { toast } from "../ui/toast";
-import { signOut } from "../app/sign-out";
 
 export const SETTINGS_TABS = ["werkruimte", "leden", "abonnement", "profiel"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
@@ -142,19 +142,6 @@ function WorkspaceTab() {
         }}
       />
     </>
-  );
-}
-
-/** For what cannot be undone and takes a lot with it: the button works only after typing the name. */
-function ConfirmByName({ name, onConfirm, ...dialog }: { open: boolean; onClose: () => void; name: string; title: string; description: string; onConfirm: () => Promise<unknown> }) {
-  const [typed, setTyped] = useState("");
-  useEffect(() => setTyped(""), [dialog.open]);
-  return (
-    <FormDialog {...dialog} submit="Definitief verwijderen" danger disabled={typed.trim() !== name} onSubmit={onConfirm}>
-      <Field label={`Typ “${name}” om te bevestigen`}>
-        <Input autoFocus autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
-      </Field>
-    </FormDialog>
   );
 }
 
@@ -398,17 +385,7 @@ function Profile() {
           </Button>
         }
       />
-      <ConfirmByName
-        open={deleting}
-        onClose={() => setDeleting(false)}
-        name={user.email ?? ""}
-        title="Account verwijderen?"
-        description="Je kunt daarna niet meer inloggen met dit account. Dit kun je niet terugdraaien."
-        onConfirm={async () => {
-          await api("remove", { what: "account" });
-          await signOut();
-        }}
-      />
+      <DeleteAccount open={deleting} onClose={() => setDeleting(false)} email={user.email ?? ""} />
     </>
   );
 }

@@ -93,7 +93,7 @@ function Welcome({ onAdd }: { onAdd: () => void }) {
   const steps = [
     { icon: <Users />, title: "Maak een klant", text: "Elke klant krijgt eigen caption styles en een woordenlijst." },
     { icon: <Upload />, title: "Upload een video", text: "Wij schrijven hem uit in het Nederlands, met tijd per woord." },
-    { icon: <Sparkles />, title: "Kies een stijl en exporteer", text: "Wat je in de preview ziet, staat precies zo in de MP4." },
+    { icon: <Sparkles />, title: "Kies een stijl en exporteer", text: "Wat je in de preview ziet, staat precies zo in je export." },
   ];
   return (
     <section className="flex w-full max-w-[860px] flex-col items-center gap-8">
