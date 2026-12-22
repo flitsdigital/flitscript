@@ -41,7 +41,7 @@ Doe dit één keer, in deze volgorde. Sleutels zet je zelf in Vercel, nooit in d
 3. **Authentication → Hooks:** zet *Before User Created* uit als `hook_flits_only_signup` daar aanstaat. Anders kunnen klanten geen account maken.
 4. **Authentication → Emails:** gebruik de inhoud van `supabase/templates/code.html` voor *Magic link* én *Confirm signup*. Zonder `{{ .Token }}` krijgt niemand een code.
 5. **Authentication → SMTP:** stel een eigen mailserver in. De ingebouwde van Supabase verstuurt maar een paar mails per uur.
-6. **Authentication → Providers → Email:** signups aan, *Confirm email* aan, code van 6 cijfers.
+6. **Authentication → Providers → Email:** signups aan, *Confirm email* aan, code van 6 cijfers die 10 minuten geldig is, en minstens 60 seconden tussen twee mails.
 7. **Authentication → URL Configuration:** alleen het exacte productiedomein. Geen wildcards zoals `*.vercel.app`; daarmee kan iemand een inloglink naar een eigen site laten sturen.
 
 ### 2. Cloudflare R2
@@ -63,6 +63,7 @@ Doe dit één keer, in deze volgorde. Sleutels zet je zelf in Vercel, nooit in d
 ```
 
 4. Voeg een lifecycle-regel toe die onafgemaakte multipart-uploads na 7 dagen opruimt.
+5. Gebruik voor elke omgeving een eigen bucket. De nachtelijke controle verwijdert bestanden waarvan de video niet in de gekoppelde database staat.
 
 ### 3. Stripe
 
@@ -86,17 +87,22 @@ Wil je een prijs, minuten, opslag of plekken wijzigen? Pas de tabel `plans` aan 
 
 1. Importeer de repository. `vercel.json` regelt de routes, de regio (Frankfurt) en de beveiligingsheaders. Voor commercieel gebruik is een Pro-abonnement nodig.
 2. Vul alle variabelen uit [.env.example](.env.example) in.
-3. Zet in de Firewall een limiet per IP op `/api/*`, als extra rem op misbruik.
-4. Gebruik je een eigen domein voor Supabase of R2? Voeg dat toe aan `Content-Security-Policy` in `vercel.json`, anders blokkeert de browser het.
+3. De nachtelijke controle van de opslag (`api/sweep`) staat al in `vercel.json`. Kijk na de eerste nacht bij *Schedules* of hij heeft gedraaid.
+4. Zet in de Firewall een limiet per IP op `/api/*`, als extra rem op misbruik.
+5. Gebruik je een eigen domein voor Supabase of R2? Voeg dat toe aan `Content-Security-Policy` in `vercel.json`, anders blokkeert de browser het.
 
-### 5. Proefronde
+### 5. Uitgavenlimieten
+
+Stel bij ElevenLabs en Anthropic een maandelijks maximum in. De app begrenst het verbruik per werkruimte, maar iemand kan met veel mailadressen veel proefperiodes starten.
+
+### 6. Proefronde
 
 Loop dit door op het echte domein, met Stripe in testmodus:
 
 - account maken, werkruimte aanmaken, collega uitnodigen;
 - een iPhone-video in HDR en een video met variabele framerate uploaden, knippen, exporteren en naast het origineel leggen;
-- een upload halverwege afbreken en hervatten;
+- een upload halverwege afbreken en hervatten (dit test ook of R2 de ondertekende bestandsgrootte accepteert);
 - abonnement nemen, wisselen en opzeggen;
 - werkruimte en account verwijderen.
 
-Nog zelf te regelen: algemene voorwaarden, privacyverklaring en verwerkersovereenkomsten met Supabase, Cloudflare, Vercel, Stripe, ElevenLabs en Anthropic.
+Nog zelf te regelen: algemene voorwaarden, een privacyverklaring (noem daarin dat na het verwijderen van een account een versleutelde vorm van het mailadres bewaard blijft, om een tweede proefperiode te voorkomen) en verwerkersovereenkomsten met Supabase, Cloudflare, Vercel, Stripe, ElevenLabs en Anthropic.

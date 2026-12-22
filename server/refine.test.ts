@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPrompt, validateRefinement, type RefineInput } from "./refine";
+import { buildPrompt, validateRefinement, type RefineInput } from "./refine.js";
 
 const texts = ["Heb", "je", "nou", "ook", "een", "truck", "vraag?", "Ad", "blu", "is", "geen", "brandstof."];
 const input: RefineInput = { words: texts.map((text, i) => ({ id: `w${i}`, text })), glossary: ["AdBlue"] };

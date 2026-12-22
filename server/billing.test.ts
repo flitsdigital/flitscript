@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { billingUrl, cancelSubscriptions, syncSubscription } from "./billing";
+import { billingUrl, cancelSubscriptions, syncSubscription } from "./billing.js";
 
 type Row = Record<string, unknown>;
 const PLANS: Row[] = [

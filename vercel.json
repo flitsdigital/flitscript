@@ -2,6 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "regions": ["fra1"],
+  "functions": { "api/sweep.ts": { "experimentalTriggers": [{ "type": "schedule/v1beta" }] } },
+  "schedules": { "sweep": { "schedule": "0 3 * * *", "timezone": "Europe/Amsterdam", "function": "api/sweep" } },
   "rewrites": [{ "source": "/((?!api/|assets/).*)", "destination": "/index.html" }],
   "headers": [
     {

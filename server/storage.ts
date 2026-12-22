@@ -1,9 +1,9 @@
 import { AwsClient } from "aws4fetch";
-import { env } from "./http";
+import { env } from "./http.js";
 
 // Cloudflare R2 through its S3 protocol. Files never pass through our functions: they only hand out signed links.
 
-const DAY = 24 * 60 * 60;
+const HOUR = 60 * 60;
 
 function bucket() {
   const client = new AwsClient({ accessKeyId: env("R2_ACCESS_KEY_ID"), secretAccessKey: env("R2_SECRET_ACCESS_KEY"), service: "s3", region: process.env.R2_REGION ?? "auto" });
@@ -16,9 +16,14 @@ function bucket() {
   return { client, base, url };
 }
 
-async function presign(method: "GET" | "PUT", target: URL, seconds: number, datetime?: string): Promise<string> {
+async function presign(method: "GET" | "PUT", target: URL, seconds: number, { datetime, length }: { datetime?: string; length?: number } = {}): Promise<string> {
   target.searchParams.set("X-Amz-Expires", String(seconds));
-  const signed = await bucket().client.sign(target.href, { method, aws: { signQuery: true, ...(datetime && { datetime }) } });
+  // aws4fetch leaves content-length out of the signature unless told to sign all headers.
+  const signed = await bucket().client.sign(target.href, {
+    method,
+    ...(length !== undefined && { headers: { "content-length": String(length) } }),
+    aws: { signQuery: true, allHeaders: true, ...(datetime && { datetime }) },
+  });
   return signed.url;
 }
 
@@ -49,8 +54,9 @@ export async function createUpload(key: string, contentType: string): Promise<st
   return id;
 }
 
-export const partUrl = (key: string, uploadId: string, part: number) => presign("PUT", bucket().url(key, { partNumber: String(part), uploadId }), DAY);
-export const putUrl = (key: string) => presign("PUT", bucket().url(key), 3600);
+/** Upload links work once for exactly `length` bytes and must be used soon; an upload that has started may take as long as it needs. */
+export const partUrl = (key: string, uploadId: string, part: number, length: number) => presign("PUT", bucket().url(key, { partNumber: String(part), uploadId }), HOUR / 4, { length });
+export const putUrl = (key: string, length: number) => presign("PUT", bucket().url(key), HOUR / 4, { length });
 
 /** Parts that already arrived, to resume an upload. */
 export async function listParts(key: string, uploadId: string): Promise<{ part: number; etag: string; size: number }[]> {
@@ -74,31 +80,43 @@ export async function completeUpload(key: string, uploadId: string, parts: { par
   await call(bucket().url(key, { uploadId }), { method: "POST", body, headers: { "content-type": "application/xml" } });
 }
 
-export const abortUpload = (key: string, uploadId: string) => call(bucket().url(key, { uploadId }), { method: "DELETE" });
-
 /**
  * A link to read a file. Signed per six-hour block, so the same file keeps the same link for a while and the browser
- * can cache it. `download` makes the browser save it under that name.
+ * can cache it: it lives for 6 to 12 hours, and no longer, because it also works for someone who just left. `download` makes the browser save it under that name.
  */
 export function readUrl(key: string, download?: string): Promise<string> {
   const block = new Date(Math.floor(Date.now() / 21_600_000) * 21_600_000).toISOString().replace(/[:-]|\.\d{3}/g, "");
   const query = download ? { "response-content-disposition": `attachment; filename="${download.replace(/[^\w.-]/g, "_")}"` } : undefined;
-  return presign("GET", bucket().url(key, query), DAY, block);
+  // Ten minutes extra, so a link the browser keeps for six hours never runs out first.
+  return presign("GET", bucket().url(key, query), 12 * HOUR + 600, { datetime: block });
 }
 
-/** Deletes everything under a prefix, or only the files `match` says yes to. */
-export async function deletePrefix(prefix: string, match: (key: string) => boolean = () => true): Promise<void> {
-  const { base, client } = bucket();
-  for (;;) {
-    const list = new URL(base);
+export type StoredFile = { key: string; size: number; modified: number };
+
+/** Everything in the bucket under a prefix, in pages of at most 1000 and in order of name. */
+export async function* listFiles(prefix: string): AsyncGenerator<{ files: StoredFile[]; last: boolean }> {
+  let token: string | undefined;
+  do {
+    const list = new URL(bucket().base);
     list.searchParams.set("list-type", "2");
     list.searchParams.set("prefix", prefix);
-    const keys = (await call(list, { method: "GET" })).match(/<Contents>[\s\S]*?<\/Contents>/g)?.map((c) => tags(c, "Key")[0]!).filter(match) ?? [];
-    if (!keys.length) return;
-    for (let i = 0; i < keys.length; i += 20) {
-      const results = await Promise.all(keys.slice(i, i + 20).map((key) => client.fetch(bucket().url(key).href, { method: "DELETE" })));
-      const failed = results.find((r) => !r.ok && r.status !== 404);
-      if (failed) throw new StorageError(failed.status, `Verwijderen mislukt: ${failed.status}`);
-    }
+    if (token) list.searchParams.set("continuation-token", token);
+    const xml = await call(list, { method: "GET" });
+    token = tags(xml, "IsTruncated")[0] === "true" ? tags(xml, "NextContinuationToken")[0] : undefined;
+    const files = (xml.match(/<Contents>[\s\S]*?<\/Contents>/g) ?? []).map((c) => ({ key: tags(c, "Key")[0]!, size: Number(tags(c, "Size")[0]), modified: Date.parse(tags(c, "LastModified")[0]!) }));
+    yield { files, last: !token };
+  } while (token);
+}
+
+export async function deleteFiles(keys: string[]): Promise<void> {
+  const { client, url } = bucket();
+  for (let i = 0; i < keys.length; i += 20) {
+    const results = await Promise.all(keys.slice(i, i + 20).map((key) => client.fetch(url(key).href, { method: "DELETE" })));
+    const failed = results.find((r) => !r.ok && r.status !== 404);
+    if (failed) throw new StorageError(failed.status, `Verwijderen mislukt: ${failed.status}`);
   }
+}
+
+export async function deletePrefix(prefix: string): Promise<void> {
+  for await (const { files } of listFiles(prefix)) await deleteFiles(files.map((f) => f.key));
 }

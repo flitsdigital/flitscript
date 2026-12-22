@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mapElevenLabsWords } from "./elevenlabs";
-import { sanitizeKeyterms } from "./transcription";
+import { mapElevenLabsWords } from "./elevenlabs.js";
+import { sanitizeKeyterms } from "./transcription.js";
 
 describe("sanitizeKeyterms", () => {
   it("trims, dedupes and drops terms ElevenLabs rejects", () => {

@@ -31,6 +31,7 @@ export function env(name: string): string {
 }
 
 export type Usage = {
+  userId: string;
   plan: string;
   active: boolean;
   trialEndsAt: string;
@@ -58,7 +59,7 @@ export const asUser = (token: string): SupabaseClient =>
     global: { headers: { authorization: `Bearer ${token}` } },
   });
 
-/** Bypasses row level security. Only for payments and for removing a workspace or account, after the caller was checked. */
+/** Bypasses row level security. For what members may not write themselves (payments, metered use, stored files) and for removals, always after the caller was checked. */
 export const asAdmin = (): SupabaseClient => createClient(env("VITE_SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 
 /** Lets a request through only for a member of the workspace. The database checks the token and the membership in one go. */

@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
-import { stripeClient, syncSubscription } from "../server/billing";
-import { asAdmin, env, HttpError, route } from "../server/http";
+import { stripeClient, syncSubscription } from "../server/billing.js";
+import { asAdmin, env, HttpError, route } from "../server/http.js";
 
 /** Called by Stripe. The signature is the only proof of that, so nothing happens before it is checked. */
 export const POST = route(async (request) => {

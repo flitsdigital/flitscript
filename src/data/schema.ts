@@ -865,10 +865,6 @@ export type Database = {
       }
       my_owned_workspaces: { Args: never; Returns: string[] }
       my_workspaces: { Args: never; Returns: string[] }
-      record_usage: {
-        Args: { used_for?: string; used_seconds: number; ws: string }
-        Returns: undefined
-      }
       search_workspace: {
         Args: { query: string; ws: string }
         Returns: {

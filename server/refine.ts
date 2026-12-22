@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { HttpError } from "./http";
+import { HttpError } from "./http.js";
 
 export type RefineInput = {
   words: { id: string; text: string }[];

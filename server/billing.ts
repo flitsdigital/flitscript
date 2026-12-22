@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
-import { env, HttpError } from "./http";
+import { env, HttpError } from "./http.js";
 
 export const stripeClient = () => new Stripe(env("STRIPE_SECRET_KEY"));
 

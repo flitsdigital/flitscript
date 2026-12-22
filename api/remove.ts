@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { cancelSubscriptions, stripeClient } from "../server/billing";
-import { asAdmin, asUser, HttpError, requireOwner, route, tokenOf } from "../server/http";
-import { deletePrefix } from "../server/storage";
+import { cancelSubscriptions, stripeClient } from "../server/billing.js";
+import { asAdmin, asUser, HttpError, requireOwner, route, tokenOf } from "../server/http.js";
+import { deletePrefix } from "../server/storage.js";
 
 const body = z.discriminatedUnion("what", [z.object({ what: z.literal("workspace"), workspaceId: z.uuid() }), z.object({ what: z.literal("account") })]);
 

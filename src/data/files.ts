@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { partCount, partRange } from "../../server/parts";
 import { api, AppError, queryClient } from "./db";
 
 const SIX_HOURS = 6 * 3600 * 1000;
@@ -79,7 +80,6 @@ function send(url: string, blob: Blob, onProgress?: (loaded: number) => void, si
   });
 }
 
-const PART = 16 * 1024 * 1024;
 const PARALLEL = 4;
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -100,10 +100,8 @@ type Multipart = {
 export async function uploadLarge({ key, file, uploadId, onUploadId, onProgress, signal }: Multipart): Promise<void> {
   const workspaceId = workspaceOf(key);
   const call = <T,>(body: object) => api<T>("storage", { workspaceId, key, ...body }, signal);
-  // S3 allows 10,000 parts.
-  const partSize = Math.max(PART, Math.ceil(file.size / 9000 / PART) * PART);
-  const count = Math.max(1, Math.ceil(file.size / partSize));
-  const sizeOf = (part: number) => Math.min(partSize, file.size - (part - 1) * partSize);
+  const count = partCount(file.size);
+  const sizeOf = (part: number) => partRange(file.size, part).length;
 
   const done = new Map<number, string>();
   if (uploadId) {
@@ -123,8 +121,8 @@ export async function uploadLarge({ key, file, uploadId, onUploadId, onProgress,
 
   async function worker() {
     for (let part = todo.shift(); part; part = todo.shift()) {
-      const start = (part - 1) * partSize;
-      const blob = file.slice(start, start + partSize);
+      const { start, length } = partRange(file.size, part);
+      const blob = file.slice(start, start + length);
       for (let attempt = 0; ; attempt++) {
         try {
           const { urls } = await call<{ urls: string[] }>({ action: "parts", uploadId, parts: [part] });

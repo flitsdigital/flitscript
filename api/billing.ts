@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { billingUrl, stripeClient } from "../server/billing";
-import { asAdmin, requireOwner, route } from "../server/http";
+import { billingUrl, stripeClient } from "../server/billing.js";
+import { asAdmin, requireOwner, route } from "../server/http.js";
 
 const body = z.object({ workspaceId: z.uuid(), plan: z.enum(["solo", "team", "bureau"]).nullable() });
 

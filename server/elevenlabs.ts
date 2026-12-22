@@ -1,6 +1,6 @@
-import { HttpError } from "./http";
+import { HttpError } from "./http.js";
 import { z } from "zod";
-import type { SpokenWord, TranscriptionProvider } from "./transcription";
+import type { SpokenWord, TranscriptionProvider } from "./transcription.js";
 
 const responseSchema = z.object({
   words: z.array(

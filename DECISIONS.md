@@ -236,12 +236,16 @@ De app is opnieuw opgebouwd rond klanten, video's en versies. Waar dit hieronder
 - Elke rij hoort bij een **werkruimte**. Row level security laat alleen leden erbij, en samengestelde foreign keys `(id, workspace_id)` maken het onmogelijk om een video van werkruimte A aan een klant van B te hangen.
 - Rollen: eigenaar (leden, abonnement, verwijderen) en editor (al het andere).
 - Limieten per abonnement staan in de tabel `plans`: plekken, transcriptieminuten per maand en opslag. De server controleert ze, de browser toont ze alleen.
-- Eén proefperiode per persoon (`profiles.trial_started_at`), ook na het verwijderen van een werkruimte.
+- Eén proefperiode per persoon, ook na het verwijderen van een werkruimte of account. Van het adres blijft alleen een hash bewaard (`used_trials`). Een tweede werkruimte begint zonder proefperiode.
+- Verbruik wordt afgeboekt vóór de betaalde dienst wordt aangeroepen, met een slot op de werkruimte. Mislukt de aanroep, dan komt het terug.
+- Accounts hebben geen wachtwoord; een trigger maakt het veld altijd leeg. Anders kon iemand het adres van een ander alvast registreren met een eigen wachtwoord.
 - De oude regel "alleen @flitsdigital.nl" is vervallen. De hook `hook_flits_only_signup` moet uit staan.
 - `supabase/tests/tenants.test.sql` bewaakt de toegangsregels.
 
 ## 2026-12-22 — Bestanden in Cloudflare R2
 - Originelen blijven bewaard, want de export rekent altijd vanaf het origineel. Downloaden uit R2 kost niets.
+- De tabel `stored_files` telt de opslag. Alleen de server schrijft erin; de groottes in de andere tabellen komen uit de browser. Een uploadlink geldt voor precies het opgegeven aantal bytes.
+- Elke nacht vergelijkt `api/sweep` de bucket met de database. Hij verwijdert alleen bestanden van meer dan een dag oud waarvan de video, het mediabestand of de werkruimte niet meer bestaat.
 - Bestanden gaan nooit door onze functies. Die geven alleen tijdelijke links uit, per werkruimte gecontroleerd.
 - Uploads gaan in stukken van 16 MB, vier tegelijk. Na een onderbreking gaan alleen de ontbrekende stukken opnieuw. Kent de opslag de grootte van een stuk niet (lokale Supabase), dan gaat het voor de zekerheid opnieuw.
 
@@ -278,3 +282,6 @@ De naam in een stijl krijgt een stukje van het klant-id. Twee klanten kunnen zo 
 - Checkout voor een nieuw abonnement, het klantportaal voor wisselen, opzeggen en facturen. Kaartgegevens komen nooit bij ons.
 - De webhook vertrouwt de inhoud van het bericht niet, maar vraagt het abonnement opnieuw op bij Stripe. De volgorde van berichten maakt daardoor niet uit.
 - Voor een nieuw abonnement vragen we eerst aan Stripe of er al een loopt, zodat niemand dubbel betaalt.
+
+## 2026-12-22 — Imports op de server eindigen op `.js`
+Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werkt alles lokaal en in de build, maar crasht elke functie live. `server/imports.test.ts` bewaakt dit.
