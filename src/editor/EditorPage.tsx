@@ -14,7 +14,7 @@ import { buildScene } from "../engine/scene";
 import { extractRange, removeSegment, splitAt } from "../engine/timeline";
 import type { EditorDoc, Segment } from "../engine/types";
 import { ExportDialog } from "../export/ExportDialog";
-import { loadClientFonts, useFont } from "../fonts/client-fonts";
+import { loadClientFonts, useFont, withKnownFont } from "../fonts/client-fonts";
 import type { VideoMeta } from "../media/probe";
 import { cn } from "../ui/cn";
 import { Avatar, Button, Dialog, Empty, IconButton, Kbd, Menu, Popover, Spinner, type MenuItem } from "../ui/kit";
@@ -122,7 +122,8 @@ function VersionEditor({ project, version, player, styles, reload }: { project: 
     initHistory<EditorDoc>({ words: state.words, edit: version.edit, format: version.format, styleId: version.styleId, linkCuts: version.linkCuts }),
   );
   const doc = history.present;
-  const style = (styles.find((s) => s.id === doc.styleId) ?? styles.find((s) => s.id === state.client.default_style_id))?.config ?? DEFAULT_STYLE;
+  const config = (styles.find((s) => s.id === doc.styleId) ?? styles.find((s) => s.id === state.client.default_style_id))?.config ?? DEFAULT_STYLE;
+  const style = useMemo(() => withKnownFont(config), [config]);
   const { words, edit, format } = doc;
   const scene = useMemo(() => buildScene({ words, edit, format, style }), [words, edit, format, style]);
   const fontReady = useFont(style.font.family, style.font.weight);

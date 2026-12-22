@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { must, supabase } from "../data/db";
 import { readFile } from "../data/files";
-import { addCustomFont, ensureFont, hasFamily } from "./fonts";
+import { DEFAULT_STYLE } from "../engine/presets";
+import type { CaptionStyle } from "../engine/types";
+import { addCustomFont, ensureFont, hasFamily, isKnownFamily } from "./fonts";
 
 /** Makes a client's own fonts available. One broken file must not keep the editor closed. */
 export async function loadClientFonts(clientId: string): Promise<void> {
@@ -29,4 +31,10 @@ export function useFont(family: string, weight: number): boolean {
     return () => void (stale = true);
   }, [family, weight, key]);
   return ready === key;
+}
+
+/** A style whose uploaded font was deleted since falls back to the standard one, everywhere the same. */
+export function withKnownFont(style: CaptionStyle): CaptionStyle {
+  const known = isKnownFamily(style.font.family);
+  return known ? style : { ...style, font: { ...style.font, family: DEFAULT_STYLE.font.family, weight: DEFAULT_STYLE.font.weight } };
 }

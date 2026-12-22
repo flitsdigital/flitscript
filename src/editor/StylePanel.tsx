@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { RotateCcw, Star } from "lucide-react";
+import { withKnownFont } from "../fonts/client-fonts";
 import { Button } from "../ui/kit";
 import { CaptionSample } from "../ui/CaptionSample";
 import { useEditor } from "./context";
@@ -22,7 +23,7 @@ export function StylePanel() {
               onClick={() => change((d) => (d.styleId === s.id ? d : { ...d, styleId: s.id }))}
               className="press flex shrink-0 flex-col gap-2 rounded-[10px] border border-[#26262a] p-2 text-left text-[13px] font-medium hover:border-[#3a3a42] aria-checked:border-accent-line aria-checked:bg-accent-bg"
             >
-              <CaptionSample style={s.config} className="w-full" />
+              <CaptionSample style={withKnownFont(s.config)} className="w-full" />
               <span className="flex items-center justify-between gap-2 px-0.5">
                 <span className="truncate">{s.name}</span>
                 {s.id === state.client.default_style_id && <Star aria-label="Standaardstijl" className="size-3 shrink-0 fill-[#7fb2ff] text-[#7fb2ff]" />}

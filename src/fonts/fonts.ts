@@ -4,7 +4,7 @@ import { BUILT_IN_FONTS } from "./catalog";
 export type FontFamily = { family: string; weights: number[]; custom: boolean };
 type Source = string | ArrayBuffer;
 
-// Uploaded fonts are kept here for this session; Supabase storage keeps them per client (see Editor).
+// Uploaded fonts are kept here for this session; the client's media library keeps the files.
 const custom = new Map<string, ArrayBuffer>();
 const loaded = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
@@ -66,6 +66,8 @@ export function fontSource(family: string, weight: number): { family: string; we
 /** The family an uploaded font file gets in styles. */
 const familyOf = (fileName: string) => fileName.replace(/\.(ttf|otf|woff2?)$/i, "").replace(/["\\]/g, "").trim() || "Eigen font";
 export const hasFamily = (fileName: string) => custom.has(familyOf(fileName));
+
+export const isKnownFamily = (family: string) => snapshot.some((f) => f.family === family);
 
 /** Registers an uploaded .ttf/.otf/.woff/.woff2 and returns its family name. */
 export async function addCustomFont(file: File): Promise<string> {
