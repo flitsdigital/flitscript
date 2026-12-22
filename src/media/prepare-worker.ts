@@ -1,36 +1,44 @@
 /// <reference lib="webworker" />
-import { ALL_FORMATS, AudioSampleSink, AudioSampleSource, BlobSource, BufferTarget, CanvasSource, Conversion, Input, Mp4OutputFormat, Output, VideoSampleSink, WebMOutputFormat } from "mediabunny";
+import { ALL_FORMATS, AudioSampleSink, AudioSampleSource, BlobSource, BufferTarget, CanvasSource, Conversion, Input, Mp4OutputFormat, Output, StreamTarget, VideoSampleSink, WebMOutputFormat, type StreamTargetChunk } from "mediabunny";
 import type { PrepareMessage, PrepareRequest, Strip } from "./prepare";
 import type { VideoMeta } from "./probe";
+import { openScratch } from "./scratch";
 import { pictureOf } from "./source";
 
 declare const self: DedicatedWorkerGlobalScope;
 const post = (message: PrepareMessage) => self.postMessage(message);
 
 self.onmessage = async (event: MessageEvent<PrepareRequest>) => {
-  const { file, meta } = event.data;
+  const { file, meta, proxy: name } = event.data;
   try {
     post({ type: "audio", ...(await speech(file, meta?.startTime ?? 0)) });
-    if (meta) post({ type: "done", ...(await proxy({ file, meta })) });
+    if (meta) post({ type: "done", ...(await proxy(file, meta, name)) });
   } catch (error) {
     console.error(error);
     post({ type: "error", message: error instanceof Error ? error.message : String(error) });
   }
 };
 
-/** Mono 16 kHz Opus (~120 KB per minute), plenty for speech recognition and small enough for one request. */
+/** What `api/transcribe` takes in one request; Vercel allows no more. */
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
+
+/**
+ * Mono 16 kHz Opus, plenty for speech recognition. The file comes out about 4 kbps above the bitrate, so from 25 minutes
+ * on the bitrate goes down a little to stay within one request.
+ */
 async function speech(file: Blob, startTime: number): Promise<{ audio: Blob | null; offset: number }> {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   try {
     const track = await input.getPrimaryAudioTrack();
     if (!track || !(await track.canDecode())) return { audio: null, offset: 0 };
+    const fits = (MAX_AUDIO_BYTES * 8 * 0.95) / (await input.computeDuration()) - 4000;
     const target = new BufferTarget();
     const conversion = await Conversion.init({
       input,
       output: new Output({ format: new WebMOutputFormat(), target }),
       tracks: "primary",
       video: { discard: true },
-      audio: { codec: "opus", numberOfChannels: 1, sampleRate: 16000, bitrate: 16_000 },
+      audio: { codec: "opus", numberOfChannels: 1, sampleRate: 16000, bitrate: Math.floor(Math.min(16_000, fits)) },
       showWarnings: false,
     });
     if (!conversion.isValid) return { audio: null, offset: 0 };
@@ -49,7 +57,8 @@ const STRIP_HEIGHT = 96;
  * waveform. The copy starts at 0 and keeps every frame at its own time, so a cut in the copy is the same cut in the
  * original.
  */
-async function proxy({ file, meta }: { file: Blob; meta: VideoMeta }): Promise<{ proxy: Blob; thumb: Blob; strip: Strip }> {
+async function proxy(file: Blob, meta: VideoMeta, name: string): Promise<{ thumb: Blob; strip: Strip }> {
+  const disk = await openScratch(name);
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   try {
     const video = (await input.getPrimaryVideoTrack())!;
@@ -60,8 +69,10 @@ async function proxy({ file, meta }: { file: Blob; meta: VideoMeta }): Promise<{
     const ctx = canvas.getContext("2d", { alpha: false })!;
     ctx.imageSmoothingQuality = "high";
 
-    const target = new BufferTarget();
-    const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
+    const output = new Output({
+      format: new Mp4OutputFormat({ fastStart: false }),
+      target: new StreamTarget(new WritableStream<StreamTargetChunk>({ write: (chunk) => void disk.write(chunk.data as Uint8Array<ArrayBuffer>, { at: chunk.position }) }), { chunked: true }),
+    });
     const fps = meta.timing.averageFps || 30;
     const picture = new CanvasSource(canvas, { codec: "avc", bitrate: Math.round(2_500_000 * Math.max(1, fps / 30) ** 0.5), keyFrameInterval: 1 });
     output.addVideoTrack(picture);
@@ -126,13 +137,14 @@ async function proxy({ file, meta }: { file: Blob; meta: VideoMeta }): Promise<{
 
     await Promise.all([pictures(), sounds()]);
     await output.finalize();
+    disk.flush();
     const max = peaks.reduce((a, b) => Math.max(a, b), 1e-4);
     return {
-      proxy: new Blob([target.buffer!], { type: "video/mp4" }),
       thumb: thumb!,
       strip: { frames, frameWidth: small.width, peaksPerSecond: PEAKS_PER_SECOND, peaks: Array.from(peaks, (p) => Math.round((p / max) * 100)) },
     };
   } finally {
+    disk.close();
     input.dispose();
   }
 }

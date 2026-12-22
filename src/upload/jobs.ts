@@ -113,7 +113,7 @@ export async function processClip({ clip, clientId, file, record, withTranscript
     }
     if (!file) throw new AppError("Kies het originele bestand opnieuw om verder te gaan.");
     let spoken: Promise<void> = Promise.resolve();
-    const { proxy, thumb, strip } = await prepare(file, meta, {
+    const { proxy, thumb, strip, discard } = await prepare(file, meta, {
       onSpeech: (speech) => {
         spoken = transcript(speech);
         spoken.catch(() => {}); // awaited below; this keeps an early failure from being reported twice
@@ -123,11 +123,12 @@ export async function processClip({ clip, clientId, file, record, withTranscript
     });
     const keys = { proxy_key: `${folder}${tag}-proxy.mp4`, proxy_size: proxy.size, strip_key: `${folder}${tag}-strip.json` };
     const thumbKey = `${folder}${tag}-thumb.jpg`;
-    await Promise.all([
+    const stored = Promise.all([
       uploadLarge({ key: keys.proxy_key, file: proxy, onUploadId: () => {}, onProgress: (p) => ((part.prepare = 0.9 + p * 0.09), update()), signal }),
       putFile(keys.strip_key, new Blob([JSON.stringify(strip)], { type: "application/json" }), signal),
       withThumb && putFile(thumbKey, thumb, signal),
     ]);
+    await stored.finally(discard);
     await must(supabase.from("clips").update(keys).eq("id", clip.id));
     if (withThumb) await must(supabase.from("videos").update({ thumb_key: thumbKey }).eq("id", clip.video_id));
     part.prepare = 1;

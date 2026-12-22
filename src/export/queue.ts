@@ -12,9 +12,10 @@ import { versionEditSchema, type Format, type Word } from "../engine/types";
 import { loadClientFonts, withKnownFont } from "../fonts/client-fonts";
 import { ensureFont, fontSource } from "../fonts/fonts";
 import type { VideoMeta } from "../media/probe";
+import { tidyScratch } from "../media/scratch";
 import { exportReady, toast } from "../ui/toast";
 import { bitrateFor, canCopySound, extensionFor, mainClip, type ExportSettings } from "./plan";
-import { render, tidyExports } from "./render";
+import { render } from "./render";
 
 export type ExportJob = { id: string; workspaceId: string; versionId: string; title: string; client: string; status: "queued" | "running" | "saving"; progress: number; secondsLeft: number | null };
 
@@ -208,5 +209,5 @@ if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", (e) => {
     if (jobs.length) e.preventDefault();
   });
-  tidyExports().catch(console.warn);
+  tidyScratch().catch(console.warn);
 }

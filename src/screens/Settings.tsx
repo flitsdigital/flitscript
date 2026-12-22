@@ -359,9 +359,11 @@ function Billing() {
                   <li>{bytes(p.storage_gb * 1e9)} opslag</li>
                   <li>Onbeperkt klanten, versies en exports</li>
                 </ul>
-                <Button variant={current ? "secondary" : "primary"} disabled={!owner || current} loading={busy === p.id} onClick={() => void go(p.id)}>
-                  {current ? "Huidig abonnement" : `Kies ${p.name}`}
-                </Button>
+                {(owner || current) && (
+                  <Button variant={current ? "secondary" : "primary"} disabled={current} loading={busy === p.id} onClick={() => void go(p.id)}>
+                    {current ? "Huidig abonnement" : `Kies ${p.name}`}
+                  </Button>
+                )}
               </section>
             );
           })}

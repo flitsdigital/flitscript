@@ -21,6 +21,7 @@ import { renderFrame } from "../engine/render";
 import { buildScene } from "../engine/scene";
 import { joined } from "../engine/timeline";
 import type { VideoMeta } from "../media/probe";
+import { openScratch } from "../media/scratch";
 import { pictureOf, streamInput } from "../media/source";
 import { aacDelay } from "./aac-delay";
 import type { RenderClip, RenderMessage, RenderRequest } from "./render";
@@ -50,8 +51,7 @@ async function run({ file, scene: input, clips, fonts, size, codec, bitrate, fps
   const scene = buildScene(input);
   const segments = joined(scene.segments);
   const sources = new Map<string, Source>(clips.map((c) => [c.id, { ...c, input: streamInput(c.url, c.size) }]));
-  const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle("exports", { create: true });
-  const disk = await (await directory.getFileHandle(file, { create: true })).createSyncAccessHandle();
+  const disk = await openScratch(file);
   try {
     disk.truncate(0);
     const only = sources.get(segments[0]!.clipId)!;

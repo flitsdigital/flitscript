@@ -60,7 +60,7 @@ export function Timeline() {
   const [drop, setDrop] = useState<number | null>(null);
 
   const duration = Math.max(scene.duration, 0.1);
-  const fit = Math.max(1, (view.width - PAD * 2) / duration);
+  const fit = Math.max(0.1, (view.width - PAD * 2) / duration);
   // To begin with: everything if that is readable, else close enough to read the words.
   const pps = held ?? Math.min(MAX_ZOOM, Math.max(fit, zoom ?? 64));
   const x = (time: number) => PAD + time * pps;
@@ -200,6 +200,9 @@ export function Timeline() {
 
   const [from, to] = [(view.left - 200 - PAD) / pps, (view.left + view.width + 200 - PAD) / pps];
   const blocks = scene.blocks.filter((b) => b.end >= from && b.start <= to);
+  const firstBlock = blocks[0] ? scene.blocks.indexOf(blocks[0]) : 0;
+  // A long video zoomed out: slivers nobody can read or hit, and thousands of them make every change slow.
+  const crowded = blocks.length > 400;
   const active = usePlayer(player, () => activeIndex(scene.blocks, player.time));
   const indexOf = useMemo(() => new Map(scene.words.map((w, i) => [w.key, i])), [scene.words]);
   const wordRange = selection?.kind === "words" ? selection : null;
@@ -249,8 +252,13 @@ export function Timeline() {
           <Drawing view={view} pps={pps} segments={scene.segments} strips={strips} duration={duration} />
 
           {/* Captions */}
-          {blocks.map((b) => {
-            const index = scene.blocks.indexOf(b);
+          {crowded && (
+            <div className="pointer-events-none absolute rounded-[7px] border border-[#26262a] bg-[#1c1c1f] text-[11.5px] text-muted" style={{ left: x(0), width: duration * pps, top: BLOCKS.top, height: BLOCKS.height }}>
+              <span className="sticky left-3 inline-flex h-full items-center px-2.5">Zoom in om de captions te zien</span>
+            </div>
+          )}
+          {(crowded ? [] : blocks).map((b, i) => {
+            const index = firstBlock + i;
             const width = Math.max(2, (b.end - b.start) * pps - 3);
             const first = indexOf.get(b.words[0]!.key)!;
             const last = indexOf.get(b.words[b.words.length - 1]!.key)!;
@@ -438,7 +446,9 @@ function Drawing({ view, pps, segments, strips, duration }: { view: { left: numb
     ctx.textBaseline = "middle";
     for (let t = Math.max(0, Math.floor((view.left - PAD) / pps / step) * step); t <= duration && screenX(t) < view.width; t += step) {
       ctx.fillStyle = "#6e6e76";
-      ctx.fillText(step < 1 ? preciseClock(t) : preciseClock(t).slice(0, -2), screenX(t) + 4, 8);
+      const label = step < 1 ? preciseClock(t) : preciseClock(t).slice(0, -2);
+      // At the very end there is no room left to read it.
+      if (screenX(t) + 4 + ctx.measureText(label).width <= Math.max(view.width - view.left, screenX(duration) + PAD)) ctx.fillText(label, screenX(t) + 4, 8);
       ctx.fillStyle = "#2a2a2f";
       ctx.fillRect(Math.round(screenX(t)), 4, 1, 8);
     }

@@ -3,7 +3,7 @@ import { elevenLabsProvider } from "../server/elevenlabs.js";
 import { asAdmin, HttpError, requireActive, requireMember, route } from "../server/http.js";
 import { sanitizeKeyterms } from "../server/transcription.js";
 
-// Vercel caps request bodies at 4.5 MB; the client's 16 kbps Opus fits about 30 minutes in this.
+// Vercel caps request bodies at 4.5 MB; the browser picks a bitrate that fits 30 minutes in this (src/media/prepare-worker.ts).
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 
 export const POST = route(async (request) => {

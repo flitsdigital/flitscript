@@ -293,3 +293,10 @@ Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werk
 - Woorden met een knip ertussen kun je niet samenvoegen; de woorden ertussen zouden verdwijnen.
 - Een verborgen woord blijft in elke versie verborgen als het ergens wordt gesplitst. Samengevoegde woorden blijven alleen verborgen als ze dat allemaal waren.
 - Een bronbestand vervangen kan niet tijdens een export van die video.
+
+## 2026-12-22 — Lange video's (gemeten met 30 minuten, 1080p, 1,8 GB)
+- De lichte kopie en de export gaan rechtstreeks naar de eigen opslag van de browser, niet naar het geheugen (`src/media/scratch.ts`).
+- Boven ongeveer 28 minuten gaat de kwaliteit van het geluid voor de transcriptie iets omlaag, zodat het onder de limiet van 4 MB blijft. De export merkt daar niets van.
+- De editor houdt van een lange video 256 MB in het geheugen en haalt de rest op wanneer die nodig is.
+- Bij meer dan 400 captions in beeld toont de tijdlijn geen losse blokjes, maar de vraag om in te zoomen.
+- Een antwoord van de opslag dat te kort is, telt als fout en wordt opnieuw geprobeerd.

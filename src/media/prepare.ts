@@ -1,14 +1,15 @@
 import { AppError } from "../data/db";
 import type { VideoMeta } from "./probe";
+import { claimScratch } from "./scratch";
 
 /** What the timeline draws: evenly spaced frames and the loudness (0..100) of the sound. */
 export type Strip = { frames: string[]; frameWidth: number; peaksPerSecond: number; peaks: number[] };
 /** Sound for speech recognition; `offset` is where it starts in the clip. */
 export type Speech = { audio: Blob | null; offset: number };
-export type Prepared = { proxy: Blob; thumb: Blob; strip: Strip };
+export type Prepared = { thumb: Blob; strip: Strip };
 
-/** Without `meta` only the speech is taken out, for a file that already starts at 0 (our own light copy). */
-export type PrepareRequest = { file: Blob; meta: VideoMeta | null };
+/** `proxy` is where the light copy goes, see `scratch.ts`. Without `meta` only the speech is taken out, for a file that already starts at 0 (our own light copy). */
+export type PrepareRequest = { file: Blob; meta: VideoMeta | null; proxy: string };
 export type PrepareMessage = ({ type: "audio" } & Speech) | { type: "progress"; progress: number } | ({ type: "done" } & Prepared) | { type: "error"; message: string };
 
 function run<T>(request: PrepareRequest, signal: AbortSignal, onMessage: (message: PrepareMessage, resolve: (value: T) => void) => void): Promise<T> {
@@ -24,14 +25,24 @@ function run<T>(request: PrepareRequest, signal: AbortSignal, onMessage: (messag
   }).finally(() => worker.terminate());
 }
 
-export const prepare = (file: File, meta: VideoMeta, { onSpeech, onProgress, signal }: { onSpeech: (speech: Speech) => void; onProgress: (progress: number) => void; signal: AbortSignal }) =>
-  run<Prepared>({ file, meta }, signal, (message, resolve) => {
-    if (message.type === "audio") onSpeech(message);
-    else if (message.type === "progress") onProgress(message.progress);
-    else if (message.type === "done") resolve(message);
-  });
+/** The light copy exists until `discard`. */
+export async function prepare(file: File, meta: VideoMeta, { onSpeech, onProgress, signal }: { onSpeech: (speech: Speech) => void; onProgress: (progress: number) => void; signal: AbortSignal }): Promise<Prepared & { proxy: File; discard: () => void }> {
+  const name = `${crypto.randomUUID()}-proxy.mp4`;
+  const { read, discard } = claimScratch(name);
+  try {
+    const { thumb, strip } = await run<Prepared>({ file, meta, proxy: name }, signal, (message, resolve) => {
+      if (message.type === "audio") onSpeech(message);
+      else if (message.type === "progress") onProgress(message.progress);
+      else if (message.type === "done") resolve(message);
+    });
+    return { thumb, strip, proxy: await read(), discard };
+  } catch (error) {
+    discard();
+    throw error;
+  }
+}
 
 export const extractSpeech = (file: Blob, signal: AbortSignal) =>
-  run<Speech>({ file, meta: null }, signal, (message, resolve) => {
+  run<Speech>({ file, meta: null, proxy: "" }, signal, (message, resolve) => {
     if (message.type === "audio") resolve(message);
   });

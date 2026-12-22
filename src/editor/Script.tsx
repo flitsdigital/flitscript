@@ -449,8 +449,13 @@ function SearchBar({ query, onQuery, matches, index, onIndex, onClose }: { query
   const replaceAll = () => {
     // The same words can play twice after copying; they are one place in the transcript.
     const unique = [...new Map(matches.map((m) => [idsOf(m).join(), idsOf(m)])).values()];
-    change((d) => unique.reduce((acc, ids) => replaceMatch(acc, ids, query, replacement), d));
-    const done = unique.filter((ids) => replaceMatch(doc, ids, query, replacement) !== doc).length;
+    let done = 0;
+    const next = unique.reduce((acc, ids) => {
+      const after = replaceMatch(acc, ids, query, replacement);
+      if (after !== acc) done++;
+      return after;
+    }, doc);
+    change(() => next);
     if (done) toast.success(done === 1 ? "1 plek vervangen." : `${done} plekken vervangen.`);
     if (done < unique.length) toast.info(NOT_MERGED);
   };
