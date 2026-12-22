@@ -113,6 +113,7 @@ const CHIP =
 function Canvas({ box }: { box: Size }) {
   const { player, scene, fontReady } = useEditor();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const pressed = useRef({ x: 0, y: 0 });
   // Standing still you want to read the caption, not catch it halfway through coming in.
   const still = useMemo(() => ({ ...scene, style: { ...scene.style, animation: { ...scene.style.animation, in: "none", out: "none" } as const } }), [scene]);
   useEffect(() => {
@@ -139,7 +140,17 @@ function Canvas({ box }: { box: Size }) {
       cancelAnimationFrame(frame);
     };
   }, [player, scene, still, box, fontReady]);
-  return <canvas ref={canvas} role="img" aria-label="Voorbeeld van de video" className="size-full" onClick={player.toggle} />;
+  return (
+    <canvas
+      ref={canvas}
+      role="img"
+      aria-label="Voorbeeld van de video"
+      className="size-full"
+      onPointerDown={(e) => void (pressed.current = { x: e.clientX, y: e.clientY })}
+      // A drag on a locked caption ends here as well; only a real click plays.
+      onClick={(e) => Math.hypot(e.clientX - pressed.current.x, e.clientY - pressed.current.y) < 4 && player.toggle()}
+    />
+  );
 }
 
 /** The outline around the caption on screen: drag it to move the captions of this version. */
