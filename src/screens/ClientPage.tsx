@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { ClientDialog } from "../app/ClientDialog";
 import { bytes, plural } from "../app/format";
 import { useSession, useWorkspaceOf } from "../app/session";
+import { useTitle } from "../app/title";
 import { Page } from "../app/Shell";
 import { AppError, must, supabase, type MediaItem } from "../data/db";
 import { downloadFile, putFile, uploadLarge, useFileUrl } from "../data/files";
@@ -25,6 +26,7 @@ export function ClientPage() {
   const { tab } = useSearch({ from: "/shell/klant/$clientId" });
   const clients = useClients(workspace.id);
   const client = clients.data?.find((c) => c.id === clientId);
+  useTitle(client?.name);
   const elsewhere = useQuery({
     queryKey: ["client-workspace", clientId],
     queryFn: async () => (await supabase.from("clients").select("workspace_id").eq("id", clientId).maybeSingle()).data?.workspace_id ?? null,

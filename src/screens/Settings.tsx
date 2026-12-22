@@ -3,6 +3,7 @@ import { Mail, MoreHorizontal, UserPlus } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { bytes, plural } from "../app/format";
 import { useSession } from "../app/session";
+import { useTitle } from "../app/title";
 import { Page } from "../app/Shell";
 import { api, must, queryClient, supabase } from "../data/db";
 import { invalidate, useMembers, usePlans, useUsage } from "../data/queries";
@@ -15,6 +16,7 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number];
 const LABEL: Record<SettingsTab, string> = { werkruimte: "Werkruimte", leden: "Leden", abonnement: "Abonnement", profiel: "Profiel" };
 
 export function Settings() {
+  useTitle("Instellingen");
   const { tab } = useSearch({ from: "/shell/instellingen" });
   return (
     <Page className="max-w-[920px] gap-7">

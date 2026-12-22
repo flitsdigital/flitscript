@@ -333,6 +333,11 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-6">
           <D.Content
             {...(description ? {} : { "aria-describedby": undefined })}
+            // Only fires when no field asked for the focus; the first button would light up and show its tooltip.
+            onOpenAutoFocus={(e) => {
+              e.preventDefault();
+              (e.currentTarget as HTMLElement).focus();
+            }}
             className={cn(
               "pointer-events-auto flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line2 bg-surface shadow-float focus:outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in",
               className,

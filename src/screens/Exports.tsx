@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ago, bytes } from "../app/format";
 import { Page } from "../app/Shell";
 import { useSession } from "../app/session";
+import { useTitle } from "../app/title";
 import { downloadFile } from "../data/files";
 import { remove, useExports, type ExportInfo } from "../data/queries";
 import { resolutionLabel } from "../engine/output";
@@ -14,6 +15,7 @@ import { toast } from "../ui/toast";
 import { Thumb } from "./VideoCard";
 
 export function Exports() {
+  useTitle("Exports");
   const { workspace } = useSession();
   const jobs = useExportJobs();
   const exports = useExports(workspace.id);
