@@ -1,6 +1,6 @@
 -- Two agencies that must never see or touch each other's rows. Run with `supabase test db`.
 begin;
-select plan(27);
+select plan(31);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'anna.berg@een.test'),
@@ -63,6 +63,17 @@ with x as (delete from public.members where user_id = '00000000-0000-0000-0000-0
 
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a', 'anna.berg@een.test');
 select throws_ok($$delete from public.members where user_id = '00000000-0000-0000-0000-00000000000a'$$, 'P0001', null, 'the last owner can''t leave');
+
+-- One trial per person
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', 'bas@twee.test');
+select throws_ok($$select public.create_workspace('Nog een')$$, 'P0001', null, 'no second trial next to the first');
+select throws_ok($$update public.profiles set trial_started_at = now()$$, '42501', null, 'nobody restarts their own trial');
+select set_config('role', 'postgres', true);
+delete from public.workspaces where id = (select id from ids where name = 'ws2');
+update public.profiles set trial_started_at = now() - interval '20 days' where id = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', 'bas@twee.test');
+select lives_ok($$insert into ids select 'ws3', public.create_workspace('Opnieuw')$$, 'a new workspace after deleting the old one');
+select is((public.workspace_usage((select id from ids where name = 'ws3')) ->> 'active')::boolean, false, 'but the trial does not start again');
 
 -- Signed out
 select set_config('role', 'anon', true), set_config('request.jwt.claims', '', true);

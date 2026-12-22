@@ -83,13 +83,15 @@ export const POST = route(async (request) => {
     case "prune": {
       // After a recording was replaced: files of this video that no row names any more. Exports are left alone.
       const [clips, video] = await Promise.all([
-        db.from("clips").select("original_key, proxy_key, strip_key").eq("video_id", input.videoId).eq("workspace_id", input.workspaceId),
+        db.from("clips").select("id, original_key, proxy_key, strip_key").eq("video_id", input.videoId).eq("workspace_id", input.workspaceId),
         db.from("videos").select("thumb_key").eq("id", input.videoId).eq("workspace_id", input.workspaceId).maybeSingle(),
       ]);
       if (clips.error ?? video.error) throw clips.error ?? video.error;
       if (!video.data) throw new HttpError(404, "Deze video bestaat niet meer.");
       const used = new Set([video.data.thumb_key, ...clips.data!.flatMap((c) => [c.original_key, c.proxy_key, c.strip_key])]);
-      await deletePrefix(`${prefix}v/${input.videoId}/`, (k) => /-(origineel\.\w+|proxy\.mp4|strip\.json|thumb\.jpg)$/.test(k) && !used.has(k));
+      // Someone else may be uploading a clip right now: its files are there before its row names them.
+      const uploading = clips.data!.filter((c) => !c.original_key || !c.proxy_key || !c.strip_key).map((c) => `/${c.id}-`);
+      await deletePrefix(`${prefix}v/${input.videoId}/`, (k) => /-(origineel\.\w+|proxy\.mp4|strip\.json|thumb\.jpg)$/.test(k) && !used.has(k) && !uploading.some((u) => k.includes(u)));
       return Response.json({ ok: true });
     }
   }
