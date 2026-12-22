@@ -160,7 +160,7 @@ function UsagePanel() {
   const { data: u } = useUsage(workspace.id);
   if (!u) return <Skeleton className="h-44" />;
   const rows = [
-    { label: "Transcriptie deze maand", used: u.secondsUsed, limit: u.secondsLimit, text: `${Math.ceil(u.secondsUsed / 60)} van ${Math.round(u.secondsLimit / 60)} minuten` },
+    { label: "Transcriptie deze maand", used: u.secondsUsed, limit: u.secondsLimit, text: `${Math.ceil(u.secondsUsed / 60).toLocaleString("nl-NL")} van ${Math.round(u.secondsLimit / 60).toLocaleString("nl-NL")} minuten` },
     { label: "Opslag", used: u.bytesUsed, limit: u.bytesLimit, text: `${u.bytesUsed ? bytes(u.bytesUsed) : "0 GB"} van ${bytes(u.bytesLimit)}` },
     { label: "Leden", used: u.seatsUsed, limit: u.seats, text: `${u.seatsUsed} van ${u.seats}` },
   ];

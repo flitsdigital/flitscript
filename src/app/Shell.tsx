@@ -177,7 +177,7 @@ function TrialNotice() {
     <div className="sticky top-0 z-10 flex items-center justify-center gap-3 border-b border-accent-line bg-accent-bg px-6 py-2.5 text-[13px] text-accent-ink">
       {text}
       <Link to="/instellingen" search={{ tab: "abonnement" }} className="font-semibold text-ink underline-offset-4 hover:underline">
-        Bekijk abonnementen
+        {usage.active && usage.status === "past_due" ? "Betaling bijwerken" : "Bekijk abonnementen"}
       </Link>
     </div>
   );
