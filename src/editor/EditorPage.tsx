@@ -530,7 +530,7 @@ function ConflictDialog({ reload }: { reload: () => void }) {
       open={state.save === "conflict"}
       onClose={() => {}}
       title="Deze video is ergens anders aangepast"
-      description="Een collega, of jij in een ander tabblad, heeft intussen iets opgeslagen. Je laatste wijzigingen hier zijn nog niet bewaard."
+      description="Een collega, of jij in een ander tabblad, heeft intussen iets opgeslagen. Je laatste wijzigingen hier zijn nog niet bewaard. Een kopie houdt je knippen en opmaak, maar niet de woorden die je net verbeterde."
       footer={
         <>
           <Button disabled={busy} onClick={() => void finish(false)}>

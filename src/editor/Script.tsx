@@ -26,6 +26,7 @@ export function Script() {
   const parts = useMemo(() => paragraphs(words), [words]);
   const matches = useMemo(() => (searching ? findMatches(words, query) : []), [words, query, searching]);
   const match = matches[Math.min(hit, matches.length - 1)];
+  const found = useMemo(() => new Set(matches.flatMap((m) => Array.from({ length: m.to - m.from + 1 }, (_, i) => m.from + i))), [matches]);
   const hidden = useMemo(() => new Set(doc.edit.hiddenWordIds), [doc.edit.hiddenWordIds]);
   const accents = useMemo(() => new Set(doc.edit.accentWordIds), [doc.edit.accentWordIds]);
   const range = selection?.kind === "words" ? selection : null;
@@ -154,7 +155,7 @@ export function Script() {
             {parts.map(({ from, to }) => (
               <Paragraph
                 key={words[from]!.key}
-                {...{ words, from, to, hidden, accents, onEdit: setEditing, onCommit: commit }}
+                {...{ words, from, to, hidden, accents, found, onEdit: setEditing, onCommit: commit }}
                 emojis={doc.edit.emojis}
                 editing={editing && words.slice(from, to + 1).some((w) => w.key === editing) ? editing : null}
                 selFrom={range ? clip(range.from, from, to + 1) : -1}
@@ -183,13 +184,15 @@ type ParagraphProps = {
   emojis: Record<string, string>;
   selFrom: number;
   selTo: number;
+  /** Every word the search finds; the match is the one it is at now. */
+  found: ReadonlySet<number>;
   matchFrom: number;
   matchTo: number;
   editing: string | null;
   onEdit: (key: string) => void;
   onCommit: (id: string, value: string | null) => void;
 };
-const Paragraph = memo(function Paragraph({ words, from, to, hidden, accents, emojis, selFrom, selTo, matchFrom, matchTo, editing, onEdit, onCommit }: ParagraphProps) {
+const Paragraph = memo(function Paragraph({ words, from, to, hidden, accents, emojis, selFrom, selTo, found, matchFrom, matchTo, editing, onEdit, onCommit }: ParagraphProps) {
   const out = [];
   for (let i = from; i <= to; i++) {
     const w = words[i]!;
@@ -210,7 +213,7 @@ const Paragraph = memo(function Paragraph({ words, from, to, hidden, accents, em
           isHidden && "text-[#6a6a72] line-through",
           accents.has(w.id) && "font-semibold text-accent-ink",
           w.word.correctedFrom && "underline decoration-accent decoration-dashed decoration-[1.5px] underline-offset-[5px]",
-          i >= matchFrom && i <= matchTo && "bg-warn/25 text-ink",
+          found.has(i) && (i >= matchFrom && i <= matchTo ? "bg-warn/35 text-ink" : "bg-warn/15"),
           selected ? "bg-accent/30 text-white" : "hover:bg-active",
           selected && i > selFrom && "rounded-l-none",
           selected && i < selTo && "rounded-r-none",
@@ -326,7 +329,10 @@ function WordMenu({ container, onEdit }: { container: RefObject<HTMLDivElement |
         return alignWord(d, id, strip.peaks, strip.peaksPerSecond);
       }, doc);
       if (next === doc) toast.info("De timing klopt al met het geluid.");
-      else change(() => next);
+      else {
+        change(() => next);
+        toast.success("De timing volgt het geluid weer.");
+      }
     } catch (error) {
       toast.error(error);
     }

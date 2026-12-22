@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as E from "./edits";
 import { historyReducer, initHistory } from "./history";
-import { exportName, resolutionsFor, toSrt, videoBitrate } from "./output";
+import { exportName, resolutionsFor, toSrt, toVtt, videoBitrate } from "./output";
 import { DEFAULT_STYLE } from "./presets";
 import { buildScene } from "./scene";
 import { totalDuration } from "./timeline";
@@ -103,6 +103,44 @@ it("undoes a drag in one step", () => {
   expect(historyReducer(h, { type: "redo" }).present).toBe(4);
 });
 
+describe("a term over several words", () => {
+  it("corrects word by word when the counts match, with the punctuation", () => {
+    const d = E.correctRun(doc("bij Boton moters, zeker"), ["w1", "w2"], "Booton Motors");
+    expect(said(d)).toBe("bij Booton Motors, zeker");
+    expect(d.words.map((w) => w.start)).toEqual(doc("a b c d").words.map((w) => w.start));
+  });
+  it("merges or splits when they don't, within the same time", () => {
+    const merged = E.correctRun(doc("dit is ad blue."), ["w2", "w3"], "AdBlue");
+    expect(said(merged)).toBe("dit is AdBlue.");
+    expect(merged.words[2]).toMatchObject({ start: 0.8, correctedFrom: "ad blue." });
+    expect(merged.words[2]!.end).toBeCloseTo(1.5);
+    const split = E.correctRun(doc("de truckwash hier"), ["w1"], "Truck Wash");
+    expect(said(split)).toBe("de Truck Wash hier");
+    expect(split.words[1]!.start).toBeCloseTo(0.4);
+    expect(split.words[2]!.end).toBeCloseTo(0.7);
+  });
+  it("changes nothing for an empty term or words from two recordings", () => {
+    const d = doc("ad blue");
+    expect(E.correctRun(d, ["w0"], "  ")).toBe(d);
+    d.words[1]!.clipId = "ander";
+    expect(E.correctRun(d, ["w0", "w1"], "AdBlue")).toBe(d);
+  });
+});
+
+describe("lining a word up with the sound", () => {
+  const sound = (from: number, to: number) => Array.from({ length: 300 }, (_, i) => (i / 100 >= from && i / 100 < to ? 80 : 2));
+  it("moves both edges to where the voice starts and stops", () => {
+    const word = E.alignWord(doc("een twee drie"), "w1", sound(0.48, 0.62), 100).words[1]!;
+    expect(Math.abs(word.start - 0.48)).toBeLessThanOrEqual(0.011);
+    expect(Math.abs(word.end - 0.62)).toBeLessThanOrEqual(0.011);
+  });
+  it("leaves the word alone in silence or without a waveform", () => {
+    const d = doc("een twee drie");
+    expect(E.alignWord(d, "w1", sound(0, 0), 100).words[1]).toMatchObject({ start: d.words[1]!.start, end: d.words[1]!.end });
+    expect(E.alignWord(d, "w1", [], 100)).toBe(d);
+  });
+});
+
 describe("output", () => {
   it("names files as agreed", () => {
     expect(exportName({ client: "Booton", video: "Motor onderhoud", version: "Kort · hook A", format: "9:16", short: 2160, extension: "mp4", captions: true })).toBe("booton_motor-onderhoud_kort-hook-a_9x16_4k.mp4");
@@ -121,5 +159,6 @@ describe("output", () => {
   it("writes subtitles from the blocks", () => {
     const { blocks } = buildScene({ ...doc("Hallo daar."), style: DEFAULT_STYLE });
     expect(toSrt(blocks)).toBe("1\n00:00:00,000 --> 00:00:01,200\nHallo daar.\n");
+    expect(toVtt(blocks)).toBe("WEBVTT\n\n00:00:00.000 --> 00:00:01.200\nHallo daar.\n");
   });
 });
