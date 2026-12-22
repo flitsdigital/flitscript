@@ -117,7 +117,8 @@ export function buildBlocks(words: readonly TimedWord[], edit: Pick<VersionEdit,
   const wanted = chunks.map((chunk, i) => {
     const first = chunk[0]!;
     const last = chunk[chunk.length - 1]!;
-    const own = edit.blockTiming[first.id];
+    const timing = edit.blockTiming[first.id];
+    const own = timing && (!timing.last || timing.last === last.id) ? timing : null;
     const shift = first.segment.at - first.segment.in;
     const natural = { start: first.start, end: Math.min(last.end + LINGER, recordingEnd(last.segment, placed), chunks[i + 1]?.[0]!.start ?? Infinity) };
     return own ? { start: own.start + shift, end: own.end + shift, natural, moved: true } : { ...natural, natural, moved: false };

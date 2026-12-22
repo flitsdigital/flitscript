@@ -285,3 +285,11 @@ De naam in een stijl krijgt een stukje van het klant-id. Twee klanten kunnen zo 
 
 ## 2026-12-22 — Imports op de server eindigen op `.js`
 Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werkt alles lokaal en in de build, maar crasht elke functie live. `server/imports.test.ts` bewaakt dit.
+
+## 2026-12-22 — Uit de foutenreview
+- Een bronframe dat langer dan 0,1 s blijft staan (diavoorstelling, schermopname, geluid langer dan beeld) wordt in de export 30 keer per seconde opnieuw getekend, anders staan de captions stil. Andere frames houden precies hun eigen tijdstip.
+- HDR herkennen we aan de lichtcurve (PQ of HLG), niet aan de kleurruimte. Ontbreekt die in het bestand, dan telt het eerste beeld zelf. Display P3 met een gewone curve is dus SDR.
+- Een splitsing zonder weggeknipt stuk telt niet als knip: het geluid wordt dan nog steeds één op één gekopieerd.
+- Woorden met een knip ertussen kun je niet samenvoegen; de woorden ertussen zouden verdwijnen.
+- Een verborgen woord blijft in elke versie verborgen als het ergens wordt gesplitst. Samengevoegde woorden blijven alleen verborgen als ze dat allemaal waren.
+- Een bronbestand vervangen kan niet tijdens een export van die video.

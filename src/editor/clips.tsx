@@ -54,6 +54,7 @@ export function useClipActions(): { add: () => void; replace: (clipId: string) =
       });
       return { clip, words, duration: clipDuration(meta) };
     } catch (error) {
+      abort.abort(); // whatever else is still running
       if (row) void api("storage", { workspaceId: workspace_id, action: "delete", what: "clip", id: row.id }).catch(console.warn);
       throw error;
     } finally {
@@ -75,7 +76,22 @@ export function useClipActions(): { add: () => void; replace: (clipId: string) =
     toast.success("De clip staat achteraan in de tijdlijn.");
   };
 
+  /** Also in another tab or with a colleague: a running export reports every ten seconds. */
+  const exporting = async () =>
+    (
+      await must(
+        supabase
+          .from("exports")
+          .select("id, versions!inner(video_id)")
+          .eq("versions.video_id", state.video.id)
+          .in("status", ["queued", "running"])
+          .gt("updated_at", new Date(Date.now() - 60_000).toISOString())
+          .limit(1),
+      )
+    ).length > 0;
+
   const replace = async (clipId: string) => {
+    if (await exporting()) throw new AppError("Er loopt nog een export van deze video. Vervang het bestand als die klaar is.");
     const old = state.clips.find((c) => c.id === clipId)!;
     const used = Math.max(...project.state.versions.flatMap((v) => v.edit.segments.filter((s) => s.clipId === clipId).map((s) => s.out)), 0);
     const made = await store("Bronbestand vervangen", {
@@ -91,7 +107,8 @@ export function useClipActions(): { add: () => void; replace: (clipId: string) =
     await must(supabase.from("clips").delete().eq("id", made.clip.id));
     const updated = await must(supabase.from("clips").update({ original_key, proxy_key, proxy_size, strip_key, meta, fingerprint, size, name }).eq("id", clipId).select().single());
     project.setClips(project.state.clips.map((c) => (c.id === clipId ? updated : c)));
-    void api("storage", { workspaceId: state.video.workspace_id, action: "prune", videoId: state.video.id }).catch(console.warn);
+    // An export that started meanwhile still reads the old files; the next replacement clears them.
+    if (!(await exporting())) void api("storage", { workspaceId: state.video.workspace_id, action: "prune", videoId: state.video.id }).catch(console.warn);
     void invalidate("videos");
     toast.success("Het bronbestand is vervangen. Knippen en captions zijn hetzelfde gebleven.");
   };

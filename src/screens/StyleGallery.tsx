@@ -4,6 +4,7 @@ import { AlignCenter, AlignLeft, AlignRight, ChevronDown, Copy, MoreHorizontal, 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer, type ReactNode } from "react";
 import { plural } from "../app/format";
 import { must, supabase } from "../data/db";
+import { atRest } from "../engine/animations";
 import { useFileUrl } from "../data/files";
 import { createStyle, deleteStyle, updateClient, updateStyle, useStyles, useVideos, type ClientWithCount, type Style } from "../data/queries";
 import { ANIMATIONS } from "../engine/animations";
@@ -267,7 +268,7 @@ function StylePreview({ client, style, onMove }: { client: ClientWithCount; styl
 
   const picture = useMemo((): Picture | null => image && { width: image.naturalWidth, height: image.naturalHeight, draw: (ctx, x, y, w, h) => ctx.drawImage(image, x, y, w, h) }, [image]);
   const scene = useMemo(() => buildScene({ words: WORDS, edit: EDIT, format: "9:16", style }), [style]);
-  const still = useMemo(() => ({ ...scene, style: { ...style, animation: { ...style.animation, in: "none", out: "none" } as const } }), [scene, style]);
+  const still = useMemo(() => ({ ...scene, style: atRest(style) }), [scene, style]);
 
   useEffect(() => {
     const el = canvas.current!;

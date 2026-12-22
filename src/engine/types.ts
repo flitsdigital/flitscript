@@ -33,7 +33,7 @@ export type VersionEdit = {
   /** Forced (`split`) or forbidden (`join`) block border before this word. */
   breaks: Record<string, "split" | "join">;
   /** First word id of a block → its on-screen time, in clip seconds. */
-  blockTiming: Record<string, { start: number; end: number }>;
+  blockTiming: Record<string, { start: number; end: number; last?: string }>;
   /** Caption centre as a fraction of the frame; null follows the style. */
   position: { x: number; y: number } | null;
   background: { type: "blur" } | { type: "color"; color: string };
@@ -98,7 +98,7 @@ export const versionEditSchema = z.object({
   accentWordIds: idList,
   emojis: z.record(z.string(), z.string()).catch({}),
   breaks: z.record(z.string(), z.enum(["split", "join"])).catch({}),
-  blockTiming: z.record(z.string(), z.object({ start: z.number(), end: z.number() })).catch({}),
+  blockTiming: z.record(z.string(), z.object({ start: z.number(), end: z.number(), last: z.string().optional() })).catch({}),
   position: z.object({ x: z.number(), y: z.number() }).nullable().catch(null),
   background: z.union([z.object({ type: z.literal("blur") }), z.object({ type: z.literal("color"), color })]).catch({ type: "blur" }),
   layers: z

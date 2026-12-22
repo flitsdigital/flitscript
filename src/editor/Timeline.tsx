@@ -142,7 +142,7 @@ export function Timeline() {
       const to = snapTo(block[edge] + dt, [block[edge]]);
       const from = edge === "start" ? Math.max(0, Math.min(to, block.end - MIN_BLOCK)) : block.start;
       const until = edge === "end" ? Math.min(duration, Math.max(to, block.start + MIN_BLOCK)) : block.end;
-      return { doc: setBlockTiming(start, block.words[0]!.id, from - shift, until - shift) };
+      return { doc: setBlockTiming(start, block.words[0]!.id, block.words.at(-1)!.id, from - shift, until - shift) };
     });
   };
   /** The border between two words of a block: where the first stops and the next begins. */

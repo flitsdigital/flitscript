@@ -520,7 +520,7 @@ function ConflictDialog({ reload }: { reload: () => void }) {
     setBusy(true);
     try {
       if (keep) {
-        const copy = await project.copyVersion(version.id);
+        const copy = await project.copyUnsaved(version.id);
         await navigate({ to: "/video/$videoId", params: { videoId: state.video.id }, search: { versie: copy.id }, replace: true });
       }
       reload();

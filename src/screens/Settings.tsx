@@ -10,6 +10,7 @@ import { invalidate, useMembers, usePlans, useUsage } from "../data/queries";
 import { Avatar, Button, Field, FormDialog, IconButton, Input, Menu, Progress, Skeleton } from "../ui/kit";
 import { cn } from "../ui/cn";
 import { toast } from "../ui/toast";
+import { signOut } from "../app/sign-out";
 
 export const SETTINGS_TABS = ["werkruimte", "leden", "abonnement", "profiel"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
@@ -403,7 +404,7 @@ function Profile() {
         description="Je kunt daarna niet meer inloggen met dit account. Dit kun je niet terugdraaien."
         onConfirm={async () => {
           await api("remove", { what: "account" });
-          await supabase.auth.signOut({ scope: "local" });
+          await signOut();
         }}
       />
     </>

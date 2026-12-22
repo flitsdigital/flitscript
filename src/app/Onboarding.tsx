@@ -4,6 +4,7 @@ import { must, queryClient, supabase } from "../data/db";
 import { Button, Field, Input } from "../ui/kit";
 import { toast } from "../ui/toast";
 import { Card, Logo } from "./Login";
+import { signOut } from "./sign-out";
 
 export const useInvites = (email: string) => useQuery({ queryKey: ["invites", email], queryFn: () => must(supabase.rpc("my_invites")) });
 
@@ -70,7 +71,7 @@ export function Onboarding({ email, onDone }: { email: string; onDone: (workspac
         </Button>
         <p className="text-center text-[13px] text-muted">14 dagen gratis, zonder betaalgegevens.</p>
       </form>
-      <button className="self-center text-[13px] text-muted hover:text-ink" onClick={() => void supabase.auth.signOut()}>
+      <button className="self-center text-[13px] text-muted hover:text-ink" onClick={() => void signOut()}>
         {email} · Uitloggen
       </button>
     </Card>

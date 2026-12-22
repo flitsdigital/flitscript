@@ -1,4 +1,4 @@
-import { ALL_FORMATS, BlobSource, EncodedPacketSink, Input } from "mediabunny";
+import { ALL_FORMATS, BlobSource, EncodedPacketSink, Input, VideoSampleSink, type InputVideoTrack } from "mediabunny";
 import { summarizeFrameTiming, type FrameTiming } from "./frame-timing";
 
 export type VideoMeta = {
@@ -41,13 +41,12 @@ export async function probe(file: File): Promise<VideoMeta> {
       timestamps.push(packet.timestamp);
     }
 
-    const [duration, startTime, stats, codecString, canDecode, hdr, colorSpace] = await Promise.all([
+    const [duration, startTime, stats, codecString, canDecode, colorSpace] = await Promise.all([
       input.computeDuration(),
       input.getFirstTimestamp(audio ? [video, audio] : [video]),
       video.computePacketStats(),
       video.getCodecParameterString(),
       video.canDecode(),
-      video.hasHighDynamicRange(),
       video.getColorSpace(),
     ]);
 
@@ -68,7 +67,7 @@ export async function probe(file: File): Promise<VideoMeta> {
       startTime: Math.max(0, startTime),
       videoBitrate: stats.averageBitrate,
       totalBitrate: (file.size * 8) / duration,
-      hdr,
+      hdr: isHdr(colorSpace.transfer ?? (canDecode ? await decodedTransfer(video) : null)),
       colorSpace,
       audio: audio && {
         codec: audio.codec ?? "onbekend",
@@ -80,4 +79,14 @@ export async function probe(file: File): Promise<VideoMeta> {
   } finally {
     input.dispose();
   }
+}
+
+/** Only the light curve makes a picture HDR. Wide colours (Display P3) with a normal curve are SDR and need no correction. */
+const isHdr = (transfer: string | null | undefined) => transfer === "pq" || transfer === "hlg";
+/** Not every file says it in the container; the picture itself always knows. */
+async function decodedTransfer(track: InputVideoTrack): Promise<string | null> {
+  const sample = await new VideoSampleSink(track).getSample(await track.getFirstTimestamp());
+  const transfer = sample?.colorSpace.transfer ?? null;
+  sample?.close();
+  return transfer;
 }

@@ -1,4 +1,4 @@
-import type { AnimationId } from "./types";
+import type { AnimationId, CaptionStyle } from "./types";
 
 /** `y` is in font sizes, so motion scales with the caption. */
 export type Transform = { opacity: number; scale: number; y: number };
@@ -20,6 +20,13 @@ export const ANIMATIONS: Record<AnimationId, { label: string; at: (progress: num
 export function enter(id: AnimationId, t: number, start: number, duration: number): Transform {
   if (t < start) return ANIMATIONS[id].at(0);
   return ANIMATIONS[id].at(clamp01(Math.max(t - start, 1e-4) / duration));
+}
+
+/** The style as it looks standing still: you want to read the caption then, not catch it halfway through coming in. */
+export function atRest(style: CaptionStyle): CaptionStyle {
+  // With "bounce" every word is there from the start; per word the others would wait for their turn.
+  const per = style.animation.in === "bounce" ? "block" : style.animation.per;
+  return { ...style, animation: { ...style.animation, in: "none", out: "none", per } };
 }
 
 /**

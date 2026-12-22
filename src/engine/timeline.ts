@@ -20,6 +20,17 @@ export function place(segments: readonly Segment[]): Placed[] {
 
 export const totalDuration = (segments: readonly Segment[]) => segments.reduce((sum, s) => sum + (s.out - s.in), 0);
 
+/** Pieces that follow each other in the recording as well, as one. After a split without a cut there is nothing to hear or see. */
+export function joined(placed: readonly Placed[]): Placed[] {
+  const out: Placed[] = [];
+  for (const s of placed) {
+    const last = out.at(-1);
+    if (last?.clipId === s.clipId && Math.abs(s.in - last.out) < 1e-4) out[out.length - 1] = { ...last, out: s.out, end: s.end };
+    else out.push(s);
+  }
+  return out;
+}
+
 /** The segment playing at `time`, with the clip time shown. Past the end gives the last moment; null when there is nothing. */
 export function toSource(placed: readonly Placed[], time: number): { segment: Placed; clipTime: number } | null {
   if (!placed.length) return null;

@@ -1,5 +1,5 @@
 import { AudioBufferSink, VideoSampleSink, type Input, type VideoSample } from "mediabunny";
-import { place, toSource, totalDuration, type Placed } from "../engine/timeline";
+import { joined, place, toSource, totalDuration, type Placed } from "../engine/timeline";
 import type { Picture } from "../engine/render";
 import type { Segment } from "../engine/types";
 import { CUT_FADE } from "../export/sound";
@@ -270,7 +270,7 @@ export class Player {
     let markReady = () => {};
     const ready = new Promise<void>((r) => (markReady = r));
     const done = (async () => {
-      for (const segment of this.segments) {
+      for (const segment of joined(this.segments)) {
         if (segment.end <= from + 1e-6) continue;
         const sink = await this.sources.get(segment.clipId)?.audio;
         if (!sink) continue;

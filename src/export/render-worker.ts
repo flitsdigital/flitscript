@@ -15,9 +15,12 @@ import {
   type Input,
   type InputAudioTrack,
   type StreamTargetChunk,
+  type VideoSample,
 } from "mediabunny";
 import { renderFrame } from "../engine/render";
 import { buildScene } from "../engine/scene";
+import { joined } from "../engine/timeline";
+import type { VideoMeta } from "../media/probe";
 import { pictureOf, streamInput } from "../media/source";
 import { aacDelay } from "./aac-delay";
 import type { RenderClip, RenderMessage, RenderRequest } from "./render";
@@ -45,12 +48,13 @@ async function run({ file, scene: input, clips, fonts, size, codec, bitrate, fps
     self.fonts.add(await face.load());
   }
   const scene = buildScene(input);
+  const segments = joined(scene.segments);
   const sources = new Map<string, Source>(clips.map((c) => [c.id, { ...c, input: streamInput(c.url, c.size) }]));
   const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle("exports", { create: true });
   const disk = await (await directory.getFileHandle(file, { create: true })).createSyncAccessHandle();
   try {
     disk.truncate(0);
-    const only = sources.get(scene.segments[0]!.clipId)!;
+    const only = sources.get(segments[0]!.clipId)!;
     const copy = copySound ? await only.input.getPrimaryAudioTrack() : null;
     let moov = { data: new Uint8Array(0), position: 0 };
     const options = { fastStart: false, onMoov: (data: Uint8Array, position: number) => void (moov = { data: data.slice(), position }) } as const;
@@ -71,38 +75,57 @@ async function run({ file, scene: input, clips, fonts, size, codec, bitrate, fps
       onEncoderConfig: (config) => void (config.framerate = fps),
     });
     output.addVideoTrack(picture);
-    const sound = copy ? copied(copy, only.meta.startTime) : await mixed(sources, scene.segments, scene.duration);
+    const sound = copy ? copied(copy, only.meta.startTime) : await mixed(sources, segments, scene.duration);
     if (sound) output.addAudioTrack(sound.source);
     await output.start();
 
+    type Shot = { sample: VideoSample; at: number };
+    let reported = 0;
+    /** Draws a source frame for as long as it stays up. */
+    async function show({ sample, at }: Shot, until: number, hdr: VideoMeta["hdr"]) {
+      // Every frame keeps its own moment. One that stays up long (a still, a screen recording) is drawn again
+      // in between, or the captions would stand still along with it.
+      const times = captions && until - at > 0.1 ? Math.round((until - at) * 30) : 1;
+      const step = (until - at) / times;
+      for (let i = 0; i < times && step > 0; i++) {
+        const time = at + i * step;
+        renderFrame(ctx, time, scene, pictureOf(sample, hdr), size, { captions });
+        await picture.add(time, step);
+        if (time - reported > scene.duration / 200) {
+          reported = time;
+          post({ type: "progress", progress: Math.min(1, time / scene.duration) });
+        }
+      }
+      sample.close();
+    }
+
     async function pictures() {
       const quarter = 0.25 / fps;
-      let reported = 0;
-      for (const segment of scene.segments) {
+      for (const segment of segments) {
         const { input, meta } = sources.get(segment.clipId)!;
         const track = await input.getPrimaryVideoTrack();
         if (!track) throw new Error("Een opname heeft geen beeld.");
         const from = meta.startTime + segment.in;
-        let first = true;
+        // A frame is shown until the next one, so the last holds when the sound outlasts the picture.
+        let shot: Shot | null = null;
+        let sliver: VideoSample | null = null;
         for await (const sample of new VideoSampleSink(track).samples(from, meta.startTime + segment.out)) {
-          // Every frame keeps its own moment. Only slivers at a cut go, they would show as a stutter.
-          const end = sample.timestamp + sample.duration;
-          const at = first ? segment.at : segment.at + (sample.timestamp - from);
-          if ((first && end - from < quarter) || (!first && segment.end - at < quarter)) {
-            sample.close();
-            continue;
-          }
-          first = false;
-          renderFrame(ctx, at, scene, pictureOf(sample, meta.hdr), size, { captions });
-          const length = Math.min(end - from + segment.at, segment.end) - at;
-          sample.close();
-          await picture.add(at, length > 0 ? length : 1 / fps);
-          if (at - reported > scene.duration / 200) {
-            reported = at;
-            post({ type: "progress", progress: Math.min(1, at / scene.duration) });
+          const at: number = shot ? segment.at + (sample.timestamp - from) : segment.at;
+          // Slivers at a cut go, they would show as a stutter.
+          if (!shot && sample.timestamp + sample.duration - from < quarter) {
+            sliver?.close();
+            sliver = sample;
+          } else if (shot && segment.end - at < quarter) sample.close();
+          else {
+            if (shot) await show(shot, at, meta.hdr);
+            shot = { sample, at };
           }
         }
-        if (first) throw new Error("Een stuk van de video kon niet worden gelezen.");
+        // Nothing but a sliver: a piece from after the last frame.
+        if (!shot && sliver) shot = { sample: sliver, at: segment.at };
+        else sliver?.close();
+        if (!shot) throw new Error("Een stuk van de video kon niet worden gelezen.");
+        await show(shot, segment.end, meta.hdr);
       }
       picture.close();
     }

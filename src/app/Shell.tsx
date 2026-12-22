@@ -1,7 +1,6 @@
 import { Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { ChevronsUpDown, Download, House, LogOut, Plus, Search, SlidersHorizontal, UserPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { supabase } from "../data/db";
 import { useClients, useUsage } from "../data/queries";
 import { useActiveExports } from "../export/queue";
 import { hasJobs } from "../upload/jobs";
@@ -13,6 +12,7 @@ import { ClientDialog } from "./ClientDialog";
 import { acceptInvite, createWorkspace, useInvites } from "./Onboarding";
 import { useSearchDialog } from "./Search";
 import { useSession } from "./session";
+import { signOut } from "./sign-out";
 
 const ITEM = "press flex h-[34px] items-center gap-2.5 rounded-lg px-2.5 font-medium text-dim hover:bg-raised hover:text-ink aria-[current=page]:bg-active aria-[current=page]:text-ink [&_svg]:size-4 [&_svg]:shrink-0";
 
@@ -45,9 +45,9 @@ function Sidebar() {
     setWorkspace(id);
     void navigate({ to: "/" });
   };
-  const signOut = () => {
+  const leave = () => {
     if ((hasJobs() || exporting > 0) && !confirm("Er loopt nog een upload of export. Die stopt als je uitlogt. Toch uitloggen?")) return;
-    void supabase.auth.signOut();
+    void signOut();
   };
 
   return (
@@ -151,7 +151,7 @@ function Sidebar() {
           items={[
             { heading: user.email ?? "" },
             { label: "Profiel", icon: <SlidersHorizontal />, onSelect: () => void navigate({ to: "/instellingen", search: { tab: "profiel" } }) },
-            { label: "Uitloggen", icon: <LogOut />, onSelect: signOut },
+            { label: "Uitloggen", icon: <LogOut />, onSelect: leave },
           ]}
         />
       </div>

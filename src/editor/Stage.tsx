@@ -1,4 +1,5 @@
 import { ChevronDown, Eye, EyeOff, GripVertical, Layers, Lock, LockOpen } from "lucide-react";
+import { atRest } from "../engine/animations";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Pointer, type RefObject } from "react";
 import { captionRect, renderFrame } from "../engine/render";
 import { fitPicture, frameSize } from "../engine/scene";
@@ -114,8 +115,7 @@ function Canvas({ box }: { box: Size }) {
   const { player, scene, fontReady } = useEditor();
   const canvas = useRef<HTMLCanvasElement>(null);
   const pressed = useRef({ x: 0, y: 0 });
-  // Standing still you want to read the caption, not catch it halfway through coming in.
-  const still = useMemo(() => ({ ...scene, style: { ...scene.style, animation: { ...scene.style.animation, in: "none", out: "none" } as const } }), [scene]);
+  const still = useMemo(() => ({ ...scene, style: atRest(scene.style) }), [scene]);
   useEffect(() => {
     const el = canvas.current!;
     // Sharp on a retina screen, but never more than the light copy can use.

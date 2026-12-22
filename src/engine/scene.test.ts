@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enter, exitOpacity } from "./animations";
+import { atRest, enter, exitOpacity } from "./animations";
 import { buildBlocks, timelineWords } from "./blocks";
 import { layoutBlock } from "./layout";
 import { DEFAULT_STYLE, PRESETS } from "./presets";
@@ -64,6 +64,14 @@ describe("blocks", () => {
     expect(blocks[0]!.end).toBeLessThanOrEqual(blocks[1]!.start);
     blocks.forEach((b) => b.words.forEach((w) => expect(w.start >= b.start - 1e-9 && w.end <= b.end + 1e-9).toBe(true)));
   });
+  it("drops a dragged edge when the caption gets other words", () => {
+    const words = say("een twee drie vier");
+    const edit = { ...emptyEdit(whole), blockTiming: { w0: { start: 0, end: 0.5, last: "w1" } } };
+    const end = (maxWords: number) => buildScene({ words, edit, format: "9:16", style: { ...DEFAULT_STYLE, layout: { ...layout, maxWords } } }).blocks[0]!;
+    expect(end(2).end).toBeCloseTo(0.5);
+    expect(end(4).words).toHaveLength(4);
+    expect(end(4).end).toBeGreaterThan(1.2);
+  });
   it("never runs into another recording, but does linger over a cut within one", () => {
     const words = [...say("een twee"), { id: "x", clipId: "d", text: "drie", start: 1, end: 1.3, confidence: 1 }];
     const parts = (second: string): Segment[] => [{ id: "a", clipId: "c", in: 0, out: 0.7 }, { id: "b", clipId: second, in: 0.9, out: 3 }];
@@ -122,6 +130,11 @@ describe("animation", () => {
       expect(enter(id, 1, 1, 0.2).opacity).toBeGreaterThan(0);
       expect(enter(id, 9, 1, 0.2)).toEqual({ opacity: 1, scale: 1, y: expect.closeTo(0, 9) });
     }
+  });
+  it("shows every word at rest, also when they hop in one by one", () => {
+    const still = (per: "word" | "line") => atRest({ ...DEFAULT_STYLE, animation: { in: "bounce", out: "fade", duration: 0.2, per } }).animation;
+    expect(still("word")).toMatchObject({ in: "none", out: "none", per: "block" });
+    expect(atRest({ ...DEFAULT_STYLE, animation: { in: "pop", out: "fade", duration: 0.2, per: "word" } }).animation.per).toBe("word");
   });
   it("fades out only before silence", () => {
     expect(exitOpacity(1.99, 0, 2, 2)).toBe(1);

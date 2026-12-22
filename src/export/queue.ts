@@ -16,7 +16,7 @@ import { exportReady, toast } from "../ui/toast";
 import { bitrateFor, canCopySound, extensionFor, mainClip, type ExportSettings } from "./plan";
 import { render, tidyExports } from "./render";
 
-export type ExportJob = { id: string; versionId: string; title: string; client: string; status: "queued" | "running" | "saving"; progress: number; secondsLeft: number | null };
+export type ExportJob = { id: string; workspaceId: string; versionId: string; title: string; client: string; status: "queued" | "running" | "saving"; progress: number; secondsLeft: number | null };
 
 let jobs: readonly ExportJob[] = [];
 const listeners = new Set<() => void>();
@@ -34,7 +34,18 @@ export const useExportJobs = () =>
     () => jobs,
   );
 export const useActiveExports = () => useExportJobs().length;
-export const cancelExport = (id: string) => aborts.get(id)?.abort();
+export function cancelExport(id: string): void {
+  aborts.get(id)?.abort();
+  if (jobs.find((j) => j.id === id)?.status !== "queued") return;
+  // Its turn may be minutes away.
+  setJobs(jobs.filter((j) => j.id !== id));
+  void supabase.from("exports").update({ status: "canceled" }).eq("id", id).then(() => invalidate("exports"));
+}
+/** For signing out: the next person in this tab should not find them. */
+export function stopExports(): void {
+  for (const abort of aborts.values()) abort.abort();
+  setJobs([]);
+}
 
 /* ---------------------------------------------------------------- what to export */
 
@@ -78,7 +89,8 @@ export async function exportVersions(versionIds: readonly string[], settings: Ex
     supabase.from("exports").insert(work.map((w, i) => ({ id: w.id, workspace_id: w.workspaceId, version_id: rows[i]!.id, title: `${w.video} · ${w.version}`, settings: w.settings as unknown as Json, file_name: w.fileName }))),
   );
   for (const w of work) aborts.set(w.id, new AbortController());
-  setJobs([...jobs, ...work.map((w, i): ExportJob => ({ id: w.id, versionId: rows[i]!.id, title: `${w.video} · ${w.version}`, client: client.name, status: "queued", progress: 0, secondsLeft: null }))]);
+  setJobs([...jobs, ...work.map((w, i): ExportJob => ({ id: w.id, workspaceId: w.workspaceId, versionId: rows[i]!.id, title: `${w.video} · ${w.version}`, client: client.name, status: "queued", progress: 0, secondsLeft: null }))]);
+  beat ??= setInterval(report, BEAT);
   void invalidate("exports");
   for (const w of work) chain = chain.then(() => perform(w));
 }
@@ -88,22 +100,23 @@ export async function exportVersions(versionIds: readonly string[], settings: Ex
 // The encoder is one piece of hardware: two exports side by side are both slower.
 let chain: Promise<void> = Promise.resolve();
 const BEAT = 10_000;
+let beat: ReturnType<typeof setInterval> | undefined;
+/** Keeps the rows of everything in this tab fresh, waiting ones too: silence means the tab was closed. */
+function report() {
+  if (!jobs.length) return (clearInterval(beat), (beat = undefined));
+  for (const j of jobs) void supabase.from("exports").update({ progress: j.status === "saving" ? 1 : j.progress }).eq("id", j.id).then(({ error }) => error && console.warn(error));
+}
 
 async function perform(work: Work): Promise<void> {
   const { id } = work;
   const abort = aborts.get(id)!;
-  let progress = 0;
   const save = (patch: { status?: string; progress?: number; error?: string | null; r2_key?: string; size?: number }) => must(supabase.from("exports").update(patch).eq("id", id));
-  const beat = setInterval(() => void save({ progress }).catch(console.warn), BEAT);
   let discard = () => {};
   try {
     abort.signal.throwIfAborted();
     patchJob(id, { status: "running" });
     await save({ status: "running" });
-    const { file, discard: drop } = await produce(work, abort.signal, (p, secondsLeft) => {
-      progress = p;
-      patchJob(id, { progress: p, secondsLeft });
-    });
+    const { file, discard: drop } = await produce(work, abort.signal, (progress, secondsLeft) => patchJob(id, { progress, secondsLeft }));
     discard = drop;
 
     // Ready to use now; keeping it for later goes on in the background.
@@ -139,7 +152,6 @@ async function perform(work: Work): Promise<void> {
     }
     await save(canceled ? { status: "canceled" } : { status: "error", error: toMessage(error) }).catch(console.warn);
   } finally {
-    clearInterval(beat);
     discard();
     aborts.delete(id);
     setJobs(jobs.filter((j) => j.id !== id));
@@ -150,6 +162,7 @@ async function perform(work: Work): Promise<void> {
 async function produce({ id, settings, scene, clips, fileName }: Work, signal: AbortSignal, report: (progress: number, secondsLeft: number | null) => void): Promise<{ file: File; discard: () => void }> {
   if (settings.kind !== "mp4") {
     const { blocks } = buildScene(scene);
+    if (!blocks.length) throw new AppError("Deze versie heeft geen captions.");
     const text = settings.kind === "srt" ? toSrt(blocks) : toVtt(blocks);
     return { file: new File([text], fileName, { type: settings.kind === "srt" ? "application/x-subrip" : "text/vtt" }), discard: () => {} };
   }

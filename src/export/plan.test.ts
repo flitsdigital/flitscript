@@ -11,6 +11,9 @@ describe("sound of an export", () => {
     expect(extensionFor([clip("a", "aac")], whole, "mp4")).toBe("mp4");
     expect(extensionFor([clip("a", "pcm-s16")], whole, "mp4")).toBe("mov");
   });
+  it("is copied when the video was split but nothing went away", () => {
+    expect(canCopySound([clip("a", "aac")], [{ ...whole[0]!, out: 4 }, { id: "t", clipId: "a", in: 4, out: 10 }])).toBe(true);
+  });
   it("is encoded again after a cut, a trim or for a codec phones don't play", () => {
     expect(canCopySound([clip("a", "aac")], [{ ...whole[0]!, out: 4 }, { id: "t", clipId: "a", in: 5, out: 10 }])).toBe(false);
     expect(canCopySound([clip("a", "aac")], [{ ...whole[0]!, in: 0.2 }])).toBe(false);

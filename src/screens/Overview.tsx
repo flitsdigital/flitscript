@@ -133,7 +133,7 @@ function Busy() {
         const stage = job?.stage ?? (v.status as Stage);
         return { key: v.id, icon: stage === "transcribing" ? "Aa" : <Upload className="size-3.5" />, title: v.title, client: v.client.name, status: job?.waiting ? "Wacht" : STAGE_LABEL[stage], progress: stage === "transcribing" ? null : (job?.progress ?? v.progress) };
       }),
-    ...exporting.map((e) => ({ key: e.id, icon: <ArrowDown className="size-3.5" />, title: e.title, client: e.client, status: statusOf(e), progress: e.progress })),
+    ...exporting.filter((e) => e.workspaceId === workspace.id).map((e) => ({ key: e.id, icon: <ArrowDown className="size-3.5" />, title: e.title, client: e.client, status: statusOf(e), progress: e.progress })),
   ];
   if (!rows.length) return null;
   return (

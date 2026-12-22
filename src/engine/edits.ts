@@ -48,6 +48,32 @@ export function copyWords(doc: EditorDoc, all: readonly TimedWord[], from: numbe
 
 export const pasteAt = (doc: EditorDoc, time: number, pieces: readonly Segment[]) => setSegments(doc, insertAt(doc.edit.segments, time, pieces));
 
+/**
+ * Which words are hidden after the transcript changed. A hidden word that was split stays hidden as a whole; words that
+ * were merged stay hidden only when all of them were, so nothing disappears that was on screen.
+ */
+export function carryHidden(hidden: string[], before: readonly Word[], after: readonly Word[]): string[] {
+  if (!hidden.length || before === after) return hidden;
+  const old = new Map(before.map((w) => [w.id, w]));
+  const now = new Map(after.map((w) => [w.id, w]));
+  const result = new Set(hidden);
+  let origin: Word | undefined;
+  for (const w of after) {
+    if (old.has(w.id)) origin = old.get(w.id);
+    else if (origin?.clipId === w.clipId && w.start < origin.end && result.has(origin.id)) result.add(w.id);
+  }
+  let kept: Word | undefined;
+  for (const w of before) {
+    if (now.has(w.id)) kept = now.get(w.id);
+    else if (kept?.clipId === w.clipId && w.start < kept.end && !hidden.includes(w.id)) result.delete(kept.id);
+  }
+  return result.size === hidden.length && hidden.every((id) => result.has(id)) ? hidden : [...result];
+}
+function withWords(doc: EditorDoc, words: Word[]): EditorDoc {
+  const hiddenWordIds = carryHidden(doc.edit.hiddenWordIds, doc.words, words);
+  return { ...doc, words, edit: hiddenWordIds === doc.edit.hiddenWordIds ? doc.edit : { ...doc.edit, hiddenWordIds } };
+}
+
 /** Changes what the caption says. Several words get their share of the original time by length; empty text hides the word. */
 export function setWordText(doc: EditorDoc, id: string, text: string): EditorDoc {
   const parts = text.trim().split(/\s+/).filter(Boolean);
@@ -67,18 +93,19 @@ export function setWordText(doc: EditorDoc, id: string, text: string): EditorDoc
     at = end;
     return w;
   });
-  return { ...doc, words: doc.words.flatMap((w) => (w === word ? replacements : [w])) };
+  return withWords(doc, doc.words.flatMap((w) => (w === word ? replacements : [w])));
 }
 
-/** Folds the words after the first into it: one caption word over the whole time. */
+/** Folds the words after the first into it: one caption word over the whole time. Not over a cut: words in between would end up inside it. */
 export function mergeWords(doc: EditorDoc, ids: readonly string[], text?: string): EditorDoc {
   const words = doc.words.filter((w) => ids.includes(w.id));
   const first = words[0];
-  if (words.length < 2 || !first || words.some((w) => w.clipId !== first.clipId)) return doc;
+  const at = first ? doc.words.indexOf(first) : -1;
+  if (words.length < 2 || !first || words.some((w, i) => w.clipId !== first.clipId || doc.words[at + i] !== w)) return doc;
   const gone = words.slice(1).map((w) => w.id);
   const merged: Word = { ...first, text: text ?? words.map((w) => w.text).join(""), end: words[words.length - 1]!.end, confidence: Math.min(...words.map((w) => w.confidence)) };
   if (text !== undefined) merged.correctedFrom = words.map((w) => w.text).join(" ");
-  return { ...doc, words: doc.words.flatMap((w) => (w === first ? [merged] : gone.includes(w.id) ? [] : [w])) };
+  return withWords(doc, doc.words.flatMap((w) => (w === first ? [merged] : gone.includes(w.id) ? [] : [w])));
 }
 
 const bare = (text: string) => text.toLocaleLowerCase("nl").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
@@ -122,7 +149,7 @@ export function findMatches(words: readonly { text: string }[], query: string): 
   return matches;
 }
 
-/** Replaces the found text itself, so "motor" -> "auto" turns "motoren," into "autoen," only when that is what was searched. */
+/** The same doc comes back when it can't be done. Replaces the found text itself, so "motor" -> "auto" turns "motoren," into "autoen," only when that is what was searched. */
 export function replaceMatch(doc: EditorDoc, ids: readonly string[], query: string, replacement: string): EditorDoc {
   const words = ids.map((id) => doc.words.find((w) => w.id === id)).filter((w): w is Word => !!w);
   if (!words.length) return doc;
@@ -130,9 +157,11 @@ export function replaceMatch(doc: EditorDoc, ids: readonly string[], query: stri
   const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
   const next = text.replace(new RegExp(escaped, "giu"), () => replacement.trim());
   if (next === text) return doc;
+  if (!next.trim()) return hideWords(doc, ids);
   const parts = next.split(/\s+/).filter(Boolean);
   if (parts.length === words.length) return words.reduce((d, w, i) => setWordText(d, w.id, parts[i]!), doc);
   const merged = words.length > 1 ? mergeWords(doc, ids) : doc;
+  if (merged === doc && words.length > 1) return doc;
   return setWordText(merged, words[0]!.id, next);
 }
 
@@ -144,9 +173,9 @@ export const splitBlock = (doc: EditorDoc, wordId: string, blockFirstId: string)
 export const joinBlock = (doc: EditorDoc, firstId: string, previousFirstId: string): EditorDoc =>
   edit(doc, { breaks: { ...doc.edit.breaks, [firstId]: "join" }, blockTiming: without(doc.edit.blockTiming, [firstId, previousFirstId]) });
 
-/** `start` and `end` in clip seconds. */
-export const setBlockTiming = (doc: EditorDoc, firstId: string, start: number, end: number): EditorDoc =>
-  edit(doc, { blockTiming: { ...doc.edit.blockTiming, [firstId]: { start, end } } });
+/** `start` and `end` in clip seconds. Belongs to this run of words only; with other limits per caption it no longer fits. */
+export const setBlockTiming = (doc: EditorDoc, firstId: string, last: string, start: number, end: number): EditorDoc =>
+  edit(doc, { blockTiming: { ...doc.edit.blockTiming, [firstId]: { start, end, last } } });
 
 /** Moves a word's edges, in clip seconds, between its neighbours. Shared by all versions of the video. */
 export function setWordTiming(doc: EditorDoc, id: string, start: number, end: number): EditorDoc {
@@ -222,7 +251,7 @@ export function correctRun(doc: EditorDoc, ids: readonly string[], term: string)
   const heard = words.map((w) => w.text).join(" ");
   const text = replaceCore(last?.text ?? "", parts.join(" "));
   const merged = mergeWords(doc, ids, text);
-  if (merged === doc && ids.length > 1) return doc; // words from two recordings can't become one
+  if (merged === doc && ids.length > 1) return doc; // words from two recordings or around a cut can't become one
   const split = setWordText(merged, ids[0]!, text);
   const known = new Set(doc.words.map((w) => w.id));
   return { ...split, words: split.words.map((w) => (w.id === ids[0] || !known.has(w.id) ? { ...w, correctedFrom: heard } : w)) };

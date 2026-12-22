@@ -439,8 +439,10 @@ function GlossaryDialog({ ids, heard, onClose }: { ids: string[]; heard: string;
 
 /* ---------------------------------------------------------------- search and replace */
 
+const NOT_MERGED = "Woorden met een knip ertussen kunnen niet één woord worden. Verbeter ze los.";
+
 function SearchBar({ query, onQuery, matches, index, onIndex, onClose }: { query: string; onQuery: (q: string) => void; matches: Match[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
-  const { scene, change } = useEditor();
+  const { scene, doc, change } = useEditor();
   const [replacement, setReplacement] = useState("");
   const idsOf = (m: Match) => scene.words.slice(m.from, m.to + 1).map((w) => w.id);
   const step = (by: number) => matches.length && onIndex((index + by + matches.length) % matches.length);
@@ -448,7 +450,9 @@ function SearchBar({ query, onQuery, matches, index, onIndex, onClose }: { query
     // The same words can play twice after copying; they are one place in the transcript.
     const unique = [...new Map(matches.map((m) => [idsOf(m).join(), idsOf(m)])).values()];
     change((d) => unique.reduce((acc, ids) => replaceMatch(acc, ids, query, replacement), d));
-    toast.success(unique.length === 1 ? "1 plek vervangen." : `${unique.length} plekken vervangen.`);
+    const done = unique.filter((ids) => replaceMatch(doc, ids, query, replacement) !== doc).length;
+    if (done) toast.success(done === 1 ? "1 plek vervangen." : `${done} plekken vervangen.`);
+    if (done < unique.length) toast.info(NOT_MERGED);
   };
   return (
     <div className="enter flex shrink-0 flex-col gap-2 border-y border-line bg-well/60 px-4 py-3">
@@ -491,7 +495,9 @@ function SearchBar({ query, onQuery, matches, index, onIndex, onClose }: { query
         onSubmit={(e) => {
           e.preventDefault();
           const m = matches[index];
-          if (m) change((d) => replaceMatch(d, idsOf(m), query, replacement));
+          if (!m) return;
+          if (replaceMatch(doc, idsOf(m), query, replacement) === doc) toast.info(NOT_MERGED);
+          else change((d) => replaceMatch(d, idsOf(m), query, replacement));
         }}
       >
         <Input value={replacement} placeholder="Vervangen door" aria-label="Vervangen door" onChange={(e) => setReplacement(e.target.value)} className="flex-1" />

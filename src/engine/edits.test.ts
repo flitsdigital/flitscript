@@ -57,6 +57,36 @@ describe("text", () => {
   });
 });
 
+describe("shared words", () => {
+  it("hides several words when they are replaced by nothing, and leaves the text alone", () => {
+    const d = doc("de motor mee is");
+    const gone = E.replaceMatch(d, ["w1", "w2"], "motor mee", "");
+    expect(gone.words).toBe(d.words);
+    expect(gone.edit.hiddenWordIds).toEqual(["w1", "w2"]);
+  });
+  it("doesn't merge over a cut, where the words in between would vanish", () => {
+    const d = doc("een twee drie vier");
+    expect(E.mergeWords(d, ["w0", "w2"])).toBe(d);
+    expect(E.replaceMatch(d, ["w0", "w2"], "een drie", "x")).toBe(d);
+    expect(E.correctRun(d, ["w0", "w2"], "Eendrie")).toBe(d);
+  });
+  it("keeps a hidden word hidden when it is split", () => {
+    const d = doc("truckvraag van vandaag");
+    const split = E.setWordText(d, "w0", "truck vraag");
+    expect(E.carryHidden(["w0"], d.words, split.words)).toEqual(["w0", "w0.1"]);
+    const visible = ["w1"];
+    expect(E.carryHidden(visible, d.words, split.words)).toBe(visible);
+    expect(E.setWordText(E.hideWords(d, ["w0"]), "w0", "truck vraag").edit.hiddenWordIds).toHaveLength(2);
+  });
+  it("hides merged words only when all of them were", () => {
+    const d = doc("Ad blue is");
+    const { words } = E.mergeWords(d, ["w0", "w1"], "AdBlue");
+    expect(E.carryHidden(["w0"], d.words, words)).toEqual([]);
+    expect(E.carryHidden(["w0", "w1"], d.words, words)).toContain("w0");
+    expect(E.carryHidden(["w1"], d.words, words)).not.toContain("w0");
+  });
+});
+
 describe("cutting along with the text", () => {
   it("cuts the words and the pause after them", () => {
     const d = doc("een twee drie vier");

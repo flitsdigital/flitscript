@@ -172,6 +172,11 @@ export const useJobs = () =>
   );
 export const hasJobs = () => jobs.length > 0;
 export const cancelJob = (videoId: string) => aborts.get(videoId)?.abort();
+/** For signing out: the next person in this tab should not find them. */
+export function stopJobs() {
+  for (const abort of aborts.values()) abort.abort();
+  setJobs([]);
+}
 
 // Two at a time: more would only make all of them slower.
 let running = 0;
@@ -231,7 +236,10 @@ async function runVideo(video: Pick<Video, "id" | "title" | "thumb_key" | "works
     await dropRecord(video.id);
   } catch (error) {
     clearInterval(beat);
-    if (!abort.signal.aborted) {
+    const canceled = abort.signal.aborted;
+    // When one part fails the others are still running, and would report over the error.
+    abort.abort();
+    if (!canceled) {
       console.error(error);
       await supabase.from("videos").update({ status: "error", error: toMessage(error) }).eq("id", video.id);
     }

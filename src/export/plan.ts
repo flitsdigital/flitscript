@@ -1,4 +1,4 @@
-import { totalDuration } from "../engine/timeline";
+import { joined, place, totalDuration } from "../engine/timeline";
 import type { Segment, Size } from "../engine/types";
 import { videoBitrate, type Quality } from "../engine/output";
 import type { VideoMeta } from "../media/probe";
@@ -18,7 +18,7 @@ export function mainClip<T extends Clip>(clips: readonly T[], segments: readonly
 
 /** Untouched sound can be copied bit for bit: one recording, from its first to its last moment, in a codec every phone plays. */
 export function canCopySound(clips: readonly Clip[], segments: readonly Segment[]): boolean {
-  const [only, ...rest] = segments;
+  const [only, ...rest] = joined(place(segments));
   const meta = clips.find((c) => c.id === only?.clipId)?.meta;
   if (!only || rest.length || !meta?.audio) return false;
   const { codec } = meta.audio;

@@ -1,9 +1,10 @@
 import { AppError, must, supabase, toMessage, type Client, type ClipRow, type Video } from "../data/db";
 import { invalidate } from "../data/queries";
 import type { Json } from "../data/schema";
-import { searchText } from "../engine/edits";
+import { carryHidden, searchText } from "../engine/edits";
 import { totalDuration } from "../engine/timeline";
 import { versionEditSchema, type EditorDoc, type Format, type VersionEdit, type Word } from "../engine/types";
+import { same } from "./same";
 
 export type Version = { id: string; name: string; position: number; rev: number; format: Format; styleId: string | null; linkCuts: boolean; edit: VersionEdit };
 export type SaveState = "ok" | "failed" | "conflict";
@@ -92,7 +93,14 @@ export class Project {
     if (!wordsChanged && !changed) return;
     if (changed) this.dirty.add(id);
     if (wordsChanged) this.wordsDirty = true;
-    this.state = { ...this.state, words: doc.words };
+    // The words are shared: what another version hides has to stay hidden when they are split or merged here.
+    const versions = this.state.versions.map((v) => {
+      const hiddenWordIds = v.id === id ? v.edit.hiddenWordIds : carryHidden(v.edit.hiddenWordIds, this.state.words, doc.words);
+      if (hiddenWordIds === v.edit.hiddenWordIds) return v;
+      this.dirty.add(v.id);
+      return { ...v, edit: { ...v.edit, hiddenWordIds } };
+    });
+    this.state = { ...this.state, words: doc.words, versions };
     this.patchVersion(id, { edit: doc.edit, format: doc.format, styleId: doc.styleId, linkCuts: doc.linkCuts });
     if (this.state.save === "conflict") return;
     clearTimeout(this.timer);
@@ -112,19 +120,29 @@ export class Project {
   private async saveOnce() {
     const ids = [...this.dirty];
     const words = this.wordsDirty ? this.state.words : null;
+    let wordsSaved = false;
     this.dirty.clear();
     this.wordsDirty = false;
     try {
       if (words) {
-        const row = await one(supabase.from("transcripts").update({ words: json(words), search_text: searchText(words) }).eq("video_id", this.state.video.id).eq("rev", this.wordsRev).select("rev"));
+        const table = supabase.from("transcripts");
+        const row = await one(
+          table.update({ words: json(words), search_text: searchText(words) }).eq("video_id", this.state.video.id).eq("rev", this.wordsRev).select("rev"),
+          () => table.select("rev, words").eq("video_id", this.state.video.id),
+          { words },
+        );
         this.wordsRev = row.rev;
+        wordsSaved = true;
       }
-      for (const id of ids) await this.saveVersion(id);
+      while (ids.length) {
+        await this.saveVersion(ids[0]!);
+        ids.shift();
+      }
       if (this.state.save !== "ok") this.set({ save: "ok" });
       void invalidate("videos");
     } catch (error) {
       for (const id of ids) this.dirty.add(id);
-      if (words) this.wordsDirty = true;
+      if (words && !wordsSaved) this.wordsDirty = true;
       if (error instanceof Conflict) return this.set({ save: "conflict" });
       console.error(error);
       this.set({ save: "failed" });
@@ -135,13 +153,12 @@ export class Project {
   private async saveVersion(id: string) {
     const v = this.state.versions.find((x) => x.id === id);
     if (!v) return;
+    const mine = { edit: json(v.edit), format: v.format, caption_style_id: v.styleId, link_cuts: v.linkCuts };
+    const table = supabase.from("versions");
     const row = await one(
-      supabase
-        .from("versions")
-        .update({ edit: json(v.edit), format: v.format, caption_style_id: v.styleId, link_cuts: v.linkCuts, duration: totalDuration(v.edit.segments) })
-        .eq("id", id)
-        .eq("rev", v.rev)
-        .select("rev"),
+      table.update({ ...mine, duration: totalDuration(v.edit.segments) }).eq("id", id).eq("rev", v.rev).select("rev"),
+      () => table.select("rev, edit, format, caption_style_id, link_cuts").eq("id", id),
+      mine,
     );
     this.patchVersion(id, { rev: row.rev });
     // The first save of a session and then every ten minutes keeps how it was, so there is always a way back.
@@ -197,12 +214,21 @@ export class Project {
     void invalidate("videos");
     return copy;
   }
+  /** Copies of everything that could not be saved, and of the version that is open. Returns the copy of that one. */
+  async copyUnsaved(openId: string): Promise<Version> {
+    for (const id of this.dirty) if (id !== openId) await this.copyVersion(id);
+    return this.copyVersion(openId);
+  }
   async renameVersion(id: string, name: string) {
     await this.flush();
     const v = this.state.versions.find((x) => x.id === id);
     if (!v || !name.trim() || v.name === name.trim()) return;
-    const row = await one(supabase.from("versions").update({ name: name.trim() }).eq("id", id).eq("rev", v.rev).select("rev"));
-    this.patchVersion(id, { name: name.trim(), rev: row.rev });
+    const table = supabase.from("versions");
+    const mine = { name: name.trim() };
+    const renaming = one(table.update(mine).eq("id", id).eq("rev", v.rev).select("rev"), () => table.select("rev, name").eq("id", id), mine).then((row) => this.patchVersion(id, { ...mine, rev: row.rev }));
+    // Saves wait for it, or they would still name the old revision.
+    this.saving = renaming.catch(() => {}).finally(() => (this.saving = null));
+    await renaming;
     void invalidate("videos");
   }
   async deleteVersion(id: string) {
@@ -225,10 +251,18 @@ class Conflict extends AppError {
     super("Iemand anders heeft dit net aangepast.");
   }
 }
-/** The updated row, or a conflict when the revision had moved on. */
-async function one<T>(query: PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T> {
-  const { data, error } = await query;
+type Rows<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
+/**
+ * The updated row, or a conflict when the revision had moved on. Unless what is there now is exactly `mine`: then an
+ * earlier try did arrive and only its answer got lost.
+ */
+async function one(update: Rows<{ rev: number }>, current: () => Rows<{ rev: number } & Record<string, unknown>>, mine: Record<string, unknown>): Promise<{ rev: number }> {
+  const { data, error } = await update;
   if (error) throw new AppError(toMessage(error), { cause: error });
-  if (!data?.[0]) throw new Conflict();
-  return data[0];
+  if (data?.[0]) return data[0];
+  const now = await current();
+  if (now.error) throw new AppError(toMessage(now.error), { cause: now.error });
+  const row = now.data?.[0];
+  if (!row || !Object.entries(mine).every(([key, value]) => same(value, row[key]))) throw new Conflict();
+  return row;
 }
