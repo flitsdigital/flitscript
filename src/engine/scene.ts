@@ -20,7 +20,7 @@ export function buildScene({ words, edit, format, style }: SceneInput): Scene {
   const segments = place(edit.segments);
   const duration = totalDuration(edit.segments);
   const timed = timelineWords(words, segments);
-  return { format, style, edit, segments, duration, words: timed, blocks: buildBlocks(timed, edit, style.layout, duration) };
+  return { format, style, edit, segments, duration, words: timed, blocks: buildBlocks(timed, edit, style.layout, segments) };
 }
 
 const RATIO: Record<Format, readonly [number, number]> = { "9:16": [9, 16], "4:5": [4, 5], "1:1": [1, 1], "16:9": [16, 9] };

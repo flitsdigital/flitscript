@@ -308,7 +308,7 @@ function LayersMenu() {
   return (
     <Popover
       align="end"
-      className="w-64 p-1.5"
+      className="w-[290px] p-1.5"
       trigger={
         <button type="button" className={CHIP}>
           <Layers className="size-3.5!" /> Lagen

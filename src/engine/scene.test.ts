@@ -64,10 +64,18 @@ describe("blocks", () => {
     expect(blocks[0]!.end).toBeLessThanOrEqual(blocks[1]!.start);
     blocks.forEach((b) => b.words.forEach((w) => expect(w.start >= b.start - 1e-9 && w.end <= b.end + 1e-9).toBe(true)));
   });
+  it("never runs into another recording, but does linger over a cut within one", () => {
+    const words = [...say("een twee"), { id: "x", clipId: "d", text: "drie", start: 1, end: 1.3, confidence: 1 }];
+    const parts = (second: string): Segment[] => [{ id: "a", clipId: "c", in: 0, out: 0.7 }, { id: "b", clipId: second, in: 0.9, out: 3 }];
+    const show = (second: string) => buildScene({ words, edit: emptyEdit(parts(second)), format: "9:16", style: { ...DEFAULT_STYLE, layout: { ...layout, breakOnPause: false } } }).blocks;
+    expect(show("d").map((b) => b.words.map((w) => w.text).join(" "))).toEqual(["een twee", "drie"]);
+    expect(show("d")[0]!.end).toBe(0.7);
+    expect(show("c")[0]!.end).toBeCloseTo(1.15);
+  });
   it("ends with the video", () => {
     const words = say("een twee");
     const short: Segment[] = [{ id: "s", clipId: "c", in: 0, out: 0.7 }];
-    expect(buildBlocks(timelineWords(words, place(short)), emptyEdit(short), layout, 0.7)[0]!.end).toBe(0.7);
+    expect(buildBlocks(timelineWords(words, place(short)), emptyEdit(short), layout, place(short))[0]!.end).toBe(0.7);
   });
 });
 

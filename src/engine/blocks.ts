@@ -72,7 +72,8 @@ export function chunkWords(words: readonly TimedWord[], layout: CaptionStyle["la
     const forced = breaks[word.id];
     const automatic =
       prev &&
-      (current.length >= layout.maxWords ||
+      (word.word.clipId !== prev.word.clipId ||
+        current.length >= layout.maxWords ||
         ENDS_CLAUSE.test(prev.text) ||
         (layout.breakOnPause && word.start - prev.end > PAUSE) ||
         countLines([...current, word].map((w) => w.text), layout.maxChars) > layout.maxLines);
@@ -99,8 +100,16 @@ export function chunkWords(words: readonly TimedWord[], layout: CaptionStyle["la
   return chunks;
 }
 
-/** The caption blocks of a version, on the edited timeline. They never overlap and never pass `duration`. */
-export function buildBlocks(words: readonly TimedWord[], edit: Pick<VersionEdit, "hiddenWordIds" | "accentWordIds" | "emojis" | "breaks" | "blockTiming">, layout: CaptionStyle["layout"], duration: number): Block[] {
+/** Where the recording that plays in `segment` stops: cuts within it don't count, the end or another recording does. */
+function recordingEnd(segment: Placed, placed: readonly Placed[]): number {
+  let i = segment.index;
+  while (placed[i + 1]?.clipId === segment.clipId) i++;
+  return placed[i]!.end;
+}
+
+/** The caption blocks of a version, on the edited timeline. They never overlap and stay within their own recording, unless dragged further. */
+export function buildBlocks(words: readonly TimedWord[], edit: Pick<VersionEdit, "hiddenWordIds" | "accentWordIds" | "emojis" | "breaks" | "blockTiming">, layout: CaptionStyle["layout"], placed: readonly Placed[]): Block[] {
+  const duration = placed.at(-1)?.end ?? 0;
   const hidden = new Set(edit.hiddenWordIds);
   const accents = new Set(edit.accentWordIds);
   const chunks = chunkWords(words.filter((w) => !hidden.has(w.id)), layout, edit.breaks);
@@ -110,7 +119,7 @@ export function buildBlocks(words: readonly TimedWord[], edit: Pick<VersionEdit,
     const last = chunk[chunk.length - 1]!;
     const own = edit.blockTiming[first.id];
     const shift = first.segment.at - first.segment.in;
-    const natural = { start: first.start, end: Math.min(last.end + LINGER, chunks[i + 1]?.[0]!.start ?? Infinity) };
+    const natural = { start: first.start, end: Math.min(last.end + LINGER, recordingEnd(last.segment, placed), chunks[i + 1]?.[0]!.start ?? Infinity) };
     return own ? { start: own.start + shift, end: own.end + shift, natural, moved: true } : { ...natural, natural, moved: false };
   });
 

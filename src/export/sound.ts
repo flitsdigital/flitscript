@@ -66,7 +66,8 @@ export class Mixer {
       if (frame < this.blockStart) continue;
       if (frame >= this.blockStart + rate) await this.flushTo(frame);
       const position = (frame - shift) * step;
-      const index = Math.floor(position);
+      // -1 is the last frame of the previous piece. Rounding can put it a hair before that, where there is nothing.
+      const index = Math.max(-1, Math.floor(position));
       const [l0, r0] = index < 0 ? this.carry! : toStereo(piece.planes, index);
       let l = l0;
       let r = r0;

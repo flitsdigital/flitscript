@@ -71,3 +71,19 @@ describe("skipAudioStart", () => {
     expect(packets[0]).toBeCloseTo(-0.044, 4);
   });
 });
+
+it("resamples across the seams of decoded pieces without a single bad sample", async () => {
+  const from = 44100;
+  const tone = (t: number) => 0.5 * Math.sin(2 * Math.PI * 440 * t);
+  for (const at of [0, 10.214896, 3.3333]) {
+    const out: number[] = [];
+    const mixer = new Mixer(48000, at + 8, async (left) => void out.push(...left));
+    mixer.startSegment();
+    for (let n = 0; n < 8 * from; n += 1024)
+      await mixer.add({ at, end: at + 8, in: 0 }, { timestamp: n / from, sampleRate: from, frames: 1024, planes: [Float32Array.from({ length: 1024 }, (_, i) => tone((n + i) / from))] });
+    await mixer.finish();
+    let worst = 0;
+    for (let i = Math.round((at + 0.01) * 48000); i < (at + 7.98) * 48000; i++) worst = Math.max(worst, Number.isNaN(out[i]) ? Infinity : Math.abs(out[i]! - tone((i - Math.round(at * 48000)) / 48000)));
+    expect(worst).toBeLessThan(0.001);
+  }
+});
