@@ -134,7 +134,7 @@ function WorkspaceTab() {
         onClose={() => setDialog(null)}
         name={workspace.name}
         title="Werkruimte verwijderen?"
-        description="Alles in deze werkruimte wordt meteen gewist en het abonnement stopt direct. Dit kun je niet terugdraaien."
+        description="Alles in deze werkruimte wordt meteen gewist en het abonnement stopt direct. Een nieuwe werkruimte krijgt geen nieuwe proefperiode. Dit kun je niet terugdraaien."
         onConfirm={async () => {
           await api("remove", { what: "workspace", workspaceId: workspace.id });
           toast.success(`${workspace.name} is verwijderd`);
