@@ -19,7 +19,8 @@ const body = z.intersection(
     z.object({ action: z.literal("abort"), key, uploadId }),
     z.object({ action: z.literal("put"), key, size }),
     z.object({ action: z.literal("read"), files: z.array(z.object({ key, download: z.string().max(200).optional() })).min(1).max(200) }),
-    z.object({ action: z.literal("delete"), what: z.enum(["video", "client", "media", "export"]), id: uuid }),
+    z.object({ action: z.literal("delete"), what: z.enum(["video", "client", "media", "export", "clip"]), id: uuid }),
+    z.object({ action: z.literal("prune"), videoId: uuid }),
   ]),
 );
 
@@ -68,13 +69,27 @@ export const POST = route(async (request) => {
         const [videos, media] = await Promise.all([db.from("videos").select("id").eq("client_id", input.id), db.from("media_items").select("id").eq("client_id", input.id)]);
         if (videos.error ?? media.error) throw videos.error ?? media.error;
         prefixes.push(...videos.data!.map((v) => `${prefix}v/${v.id}/`), ...media.data!.map((m) => `${prefix}m/${m.id}/`));
-      } else if (input.what !== "export") prefixes.push(`${prefix}${input.what === "video" ? "v" : "m"}/${input.id}/`);
-      const table = { video: "videos", client: "clients", media: "media_items", export: "exports" }[input.what];
+      } else if (input.what === "video" || input.what === "media") prefixes.push(`${prefix}${input.what === "video" ? "v" : "m"}/${input.id}/`);
+      const table = ({ video: "videos", client: "clients", media: "media_items", export: "exports", clip: "clips" } as const)[input.what];
       const { data, error } = await db.from(table).delete().eq("id", input.id).eq("workspace_id", input.workspaceId).select();
       if (error) throw error;
       if (!data.length) throw new HttpError(404, "Dit is al verwijderd.");
-      if (input.what === "export" && data[0].r2_key) prefixes.push(own(data[0].r2_key));
+      const row = data[0]!;
+      if ("r2_key" in row && input.what === "export" && row.r2_key) prefixes.push(own(row.r2_key));
+      if (input.what === "clip" && "video_id" in row) prefixes.push(`${prefix}v/${row.video_id}/${row.id}-`);
       for (const p of prefixes) await deletePrefix(p);
+      return Response.json({ ok: true });
+    }
+    case "prune": {
+      // After a recording was replaced: files of this video that no row names any more. Exports are left alone.
+      const [clips, video] = await Promise.all([
+        db.from("clips").select("original_key, proxy_key, strip_key").eq("video_id", input.videoId).eq("workspace_id", input.workspaceId),
+        db.from("videos").select("thumb_key").eq("id", input.videoId).eq("workspace_id", input.workspaceId).maybeSingle(),
+      ]);
+      if (clips.error ?? video.error) throw clips.error ?? video.error;
+      if (!video.data) throw new HttpError(404, "Deze video bestaat niet meer.");
+      const used = new Set([video.data.thumb_key, ...clips.data!.flatMap((c) => [c.original_key, c.proxy_key, c.strip_key])]);
+      await deletePrefix(`${prefix}v/${input.videoId}/`, (k) => /-(origineel\.\w+|proxy\.mp4|strip\.json|thumb\.jpg)$/.test(k) && !used.has(k));
       return Response.json({ ok: true });
     }
   }

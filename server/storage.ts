@@ -86,14 +86,14 @@ export function readUrl(key: string, download?: string): Promise<string> {
   return presign("GET", bucket().url(key, query), DAY, block);
 }
 
-/** Deletes everything under a prefix. */
-export async function deletePrefix(prefix: string): Promise<void> {
+/** Deletes everything under a prefix, or only the files `match` says yes to. */
+export async function deletePrefix(prefix: string, match: (key: string) => boolean = () => true): Promise<void> {
   const { base, client } = bucket();
   for (;;) {
     const list = new URL(base);
     list.searchParams.set("list-type", "2");
     list.searchParams.set("prefix", prefix);
-    const keys = (await call(list, { method: "GET" })).match(/<Contents>[\s\S]*?<\/Contents>/g)?.map((c) => tags(c, "Key")[0]!) ?? [];
+    const keys = (await call(list, { method: "GET" })).match(/<Contents>[\s\S]*?<\/Contents>/g)?.map((c) => tags(c, "Key")[0]!).filter(match) ?? [];
     if (!keys.length) return;
     for (let i = 0; i < keys.length; i += 20) {
       const results = await Promise.all(keys.slice(i, i + 20).map((key) => client.fetch(bucket().url(key).href, { method: "DELETE" })));

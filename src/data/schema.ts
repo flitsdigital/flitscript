@@ -108,6 +108,7 @@ export type Database = {
           original_key: string | null
           position: number
           proxy_key: string | null
+          proxy_size: number
           size: number
           strip_key: string | null
           video_id: string
@@ -122,6 +123,7 @@ export type Database = {
           original_key?: string | null
           position?: number
           proxy_key?: string | null
+          proxy_size?: number
           size: number
           strip_key?: string | null
           video_id: string
@@ -136,6 +138,7 @@ export type Database = {
           original_key?: string | null
           position?: number
           proxy_key?: string | null
+          proxy_size?: number
           size?: number
           strip_key?: string | null
           video_id?: string

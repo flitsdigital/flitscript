@@ -161,6 +161,8 @@ create table public.clips (
   size bigint not null check (size >= 0),
   original_key text,
   proxy_key text,
+  -- The browser reads the light copy in ranges and has to know where it ends.
+  proxy_size bigint not null default 0 check (proxy_size >= 0),
   -- Filmstrip and waveform for the timeline, so opening a video doesn't decode it first.
   strip_key text,
   meta jsonb not null,
@@ -394,7 +396,7 @@ language sql stable security definer set search_path = '' as $$
     'refinesLimit', p.minutes,
     'refinesUsed', (select count(*) from public.usage_events u where u.workspace_id = w.id and u.kind = 'refine' and u.created_at >= date_trunc('month', now())),
     'bytesLimit', p.storage_gb::bigint * 1000000000,
-    'bytesUsed', coalesce((select sum(size) from public.clips c where c.workspace_id = w.id), 0)
+    'bytesUsed', coalesce((select sum(size + proxy_size) from public.clips c where c.workspace_id = w.id), 0)
       + coalesce((select sum(size) from public.media_items m where m.workspace_id = w.id), 0)
       + coalesce((select sum(size) from public.exports e where e.workspace_id = w.id and e.r2_key is not null), 0)
   )

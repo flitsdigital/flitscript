@@ -211,3 +211,45 @@ export function applyRefinement(words: readonly Word[], { corrections, merges }:
     return [text && text !== w.text ? { ...w, text, correctedFrom: w.text } : w];
   });
 }
+
+/** Writes a term over a run of words: "bo ton" -> "Booton". Same number of words keeps every word's own time. */
+export function correctRun(doc: EditorDoc, ids: readonly string[], term: string): EditorDoc {
+  const parts = term.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return doc;
+  if (parts.length === ids.length) return ids.reduce((d, id, i) => correctWords(d, [id], parts[i]!), doc);
+  const words = doc.words.filter((w) => ids.includes(w.id));
+  const last = words[words.length - 1];
+  const heard = words.map((w) => w.text).join(" ");
+  const text = replaceCore(last?.text ?? "", parts.join(" "));
+  const merged = mergeWords(doc, ids, text);
+  if (merged === doc && ids.length > 1) return doc; // words from two recordings can't become one
+  const split = setWordText(merged, ids[0]!, text);
+  const known = new Set(doc.words.map((w) => w.id));
+  return { ...split, words: split.words.map((w) => (w.id === ids[0] || !known.has(w.id) ? { ...w, correctedFrom: heard } : w)) };
+}
+
+/**
+ * Lines a word up with the sound again: both edges move to the nearest place, at most a quarter second away, where
+ * the voice starts or stops. `peaks` is the loudness of the clip (0..100).
+ */
+export function alignWord(doc: EditorDoc, id: string, peaks: readonly number[], perSecond: number): EditorDoc {
+  const word = doc.words.find((w) => w.id === id);
+  if (!word || !peaks.length) return doc;
+  const reach = Math.round(perSecond * 0.25);
+  const at = (i: number) => peaks[i] ?? 0;
+  const around = (time: number, rising: boolean) => {
+    const center = Math.round(time * perSecond);
+    let best = center;
+    let score = 0;
+    for (let i = center - reach; i <= center + reach; i++) {
+      // The step in loudness over a few buckets, a little less for every bucket further away.
+      const step = (at(i) + at(i + 1) - at(i - 1) - at(i - 2)) * (rising ? 1 : -1);
+      const value = step * (1 - (0.6 * Math.abs(i - center)) / reach);
+      if (value > score) [best, score] = [i, value];
+    }
+    return score > 12 ? best / perSecond : time;
+  };
+  const start = around(word.start, true);
+  const end = around(word.end, false);
+  return end - start < 0.04 ? doc : setWordTiming(doc, id, start, end);
+}

@@ -109,7 +109,7 @@ export async function processClip({ clip, clientId, file, record, withTranscript
   const light = async () => {
     if (clip.proxy_key && clip.strip_key) {
       if (withTranscript) await transcript(await extractSpeech(await readFile(clip.proxy_key), signal));
-      return { proxy_key: clip.proxy_key, strip_key: clip.strip_key };
+      return { proxy_key: clip.proxy_key, proxy_size: clip.proxy_size, strip_key: clip.strip_key };
     }
     if (!file) throw new AppError("Kies het originele bestand opnieuw om verder te gaan.");
     let spoken: Promise<void> = Promise.resolve();
@@ -121,7 +121,7 @@ export async function processClip({ clip, clientId, file, record, withTranscript
       onProgress: (p) => ((part.prepare = p * 0.9), update()),
       signal,
     });
-    const keys = { proxy_key: `${folder}${tag}-proxy.mp4`, strip_key: `${folder}${tag}-strip.json` };
+    const keys = { proxy_key: `${folder}${tag}-proxy.mp4`, proxy_size: proxy.size, strip_key: `${folder}${tag}-strip.json` };
     const thumbKey = `${folder}${tag}-thumb.jpg`;
     await Promise.all([
       uploadLarge({ key: keys.proxy_key, file: proxy, onUploadId: () => {}, onProgress: (p) => ((part.prepare = 0.9 + p * 0.09), update()), signal }),

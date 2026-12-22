@@ -28,7 +28,7 @@ const shell = createRoute({ getParentRoute: () => root, id: "shell", component: 
 const routeTree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: "/", component: Overview }),
-    createRoute({ getParentRoute: () => shell, path: "/klant/$clientId", component: ClientPage, validateSearch: (s): { tab: ClientTab } => ({ tab: oneOf(CLIENT_TABS, s.tab) }) }),
+    createRoute({ getParentRoute: () => shell, path: "/klant/$clientId", component: ClientPage, validateSearch: (s): { tab: ClientTab; stijl?: string; terug?: string } => ({ tab: oneOf(CLIENT_TABS, s.tab), stijl: text(s.stijl), terug: text(s.terug) }) }),
     createRoute({ getParentRoute: () => shell, path: "/exports", component: lazyRouteComponent(() => import("../screens/Exports"), "Exports") }),
     createRoute({ getParentRoute: () => shell, path: "/instellingen", component: Settings, validateSearch: (s): { tab: SettingsTab } => ({ tab: oneOf(SETTINGS_TABS, s.tab) }) }),
   ]),

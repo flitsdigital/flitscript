@@ -63,9 +63,13 @@ export function fontSource(family: string, weight: number): { family: string; we
   return { family, weight: w, source: typeof source === "string" ? new URL(source, location.href).href : source };
 }
 
+/** The family an uploaded font file gets in styles. */
+const familyOf = (fileName: string) => fileName.replace(/\.(ttf|otf|woff2?)$/i, "").replace(/["\\]/g, "").trim() || "Eigen font";
+export const hasFamily = (fileName: string) => custom.has(familyOf(fileName));
+
 /** Registers an uploaded .ttf/.otf/.woff/.woff2 and returns its family name. */
 export async function addCustomFont(file: File): Promise<string> {
-  const family = file.name.replace(/\.(ttf|otf|woff2?)$/i, "").replace(/["\\]/g, "").trim() || "Eigen font";
+  const family = familyOf(file.name);
   const data = await file.arrayBuffer();
   const face = new FontFace(family, data, { weight: "400" });
   document.fonts.add(await face.load()); // throws on files that are not a valid font
