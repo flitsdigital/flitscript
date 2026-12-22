@@ -51,7 +51,8 @@ export function EditorPage() {
       </div>
     );
   if (!project.data) return <EditorSkeleton />;
-  return <OpenProject key={videoId} project={project.data} reload={() => void project.refetch()} />;
+  // A new key per load: undo history kept from before a reload would be saved over what was just loaded.
+  return <OpenProject key={`${videoId} ${project.dataUpdatedAt}`} project={project.data} reload={() => void project.refetch()} />;
 }
 
 const PANEL = "rounded-[14px] border border-line bg-[#141416]";

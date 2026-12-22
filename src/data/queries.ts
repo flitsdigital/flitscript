@@ -58,12 +58,16 @@ export const loadGlossary = async (clientId: string) => (await must(supabase.fro
 
 /** Adds terms, one per entry; ones that are already there are skipped. */
 export async function addTerms(client: Pick<Client, "id" | "workspace_id">, terms: readonly string[]) {
-  const seen = new Set((await loadGlossary(client.id)).map((t) => t.toLowerCase()));
-  // Set.add returns the set, so the first spelling of a term passes and the later ones do not.
-  const fresh = terms.map((t) => t.trim().slice(0, 49).trim()).filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+  const known = new Map((await loadGlossary(client.id)).map((t) => [t.toLowerCase(), t]));
+  const wanted = new Map<string, string>();
+  for (const t of terms.map((t) => t.trim().slice(0, 49).trim())) if (t && !wanted.has(t.toLowerCase())) wanted.set(t.toLowerCase(), t);
+  const fresh = [...wanted].filter(([key]) => !known.has(key)).map(([, term]) => term);
+  // The list is there for the spelling, so "AdBlue" replaces "adblue".
+  const respelled = [...wanted].filter(([key, term]) => known.has(key) && known.get(key) !== term);
   if (fresh.length) await must(supabase.from("glossary_terms").insert(fresh.map((term) => ({ workspace_id: client.workspace_id, client_id: client.id, term }))));
+  for (const [key, term] of respelled) await must(supabase.from("glossary_terms").update({ term }).eq("client_id", client.id).eq("term", known.get(key)!));
   await invalidate("glossary");
-  return fresh.length;
+  return fresh.length + respelled.length;
 }
 
 /* ---------------------------------------------------------------- caption styles */
