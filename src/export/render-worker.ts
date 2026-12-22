@@ -24,6 +24,8 @@ import type { VideoMeta } from "../media/probe";
 import { openScratch } from "../media/scratch";
 import { pictureOf, streamInput } from "../media/source";
 import { aacDelay } from "./aac-delay";
+import { relabelBt709, transferOf } from "./color";
+import { mainClip } from "./plan";
 import type { RenderClip, RenderMessage, RenderRequest } from "./render";
 import { EDIT_LIST_MARK, Mixer, skipAudioStart } from "./sound";
 
@@ -66,6 +68,7 @@ async function run({ file, scene: input, clips, fonts, size, codec, bitrate, fps
     const canvas = new OffscreenCanvas(size.width, size.height);
     const ctx = canvas.getContext("2d", { alpha: false })!;
     ctx.imageSmoothingQuality = "high";
+    const transfer = transferOf(mainClip(clips, segments).meta);
     const picture = new CanvasSource(canvas, {
       codec,
       bitrate,
@@ -73,6 +76,11 @@ async function run({ file, scene: input, clips, fonts, size, codec, bitrate, fps
       latencyMode: "quality",
       // Without it Chrome assumes 30 frames per second and spends far too much on a 50 or 60 fps video.
       onEncoderConfig: (config) => void (config.framerate = fps),
+      onEncodedPacket: (_, meta) => {
+        const config = meta?.decoderConfig;
+        if (config?.colorSpace) config.colorSpace = { ...config.colorSpace, transfer };
+        if (config?.description && transfer === "bt709") config.description = relabelBt709(config.description);
+      },
     });
     output.addVideoTrack(picture);
     const sound = copy ? copied(copy, only.meta.startTime) : await mixed(sources, segments, scene.duration);

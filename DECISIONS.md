@@ -305,3 +305,10 @@ Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werk
 - Een account verwijderen kan ook vanaf het welkomstscherm. Wie zijn laatste werkruimte weghaalt, komt daar terecht en kon anders niet verder.
 - Het welkomstscherm vraagt eerst aan de database of iemand nog een proefperiode krijgt (`trial_available`), met dezelfde regel als bij het aanmaken van een werkruimte.
 - Links naar voorwaarden en privacy staan op het inlogscherm zodra `VITE_TERMS_URL` en `VITE_PRIVACY_URL` allebei zijn ingevuld.
+
+## 2026-12-23 — Kleurlabel van een export
+- Getest met een eigen opname uit DaVinci Resolve (HEVC 10-bit, 1080p, 50 fps, PCM): alle 1.322 beelden op hetzelfde moment, geluid bit voor bit gelijk.
+- Chrome labelt alles van een canvas als sRGB, ook als de waarden bt709 zijn. Apple toont zo'n export daardoor ongeveer 8% donkerder dan het origineel. We geven de export daarom het label van de bron (`src/export/color.ts`).
+- Het label staat op twee plekken, in het bestand en in de videostroom. We zetten beide goed: Apple leest het bestand, diensten die opnieuw omzetten lezen soms de stroom.
+- HDR-bronnen houden het label sRGB, want die zetten we zelf om naar sRGB.
+- Een export is 8-bit, ook bij een 10-bit bron.
