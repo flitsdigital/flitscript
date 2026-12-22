@@ -225,3 +225,56 @@ Elke toetsaanslag in het tekstveld gaat direct als `editGroupText` door, met ges
 - Een los woord van één letter gaat na een zinseinde of een pauze naar het vorige blok, niet naar de volgende zin.
 - Foutmeldingen van de spraakdienst gaan alleen naar de serverlog.
 - De refine-keten (Claude) blijft staan, zoals eerder besloten.
+
+---
+
+# Versie 2 (december 2026)
+
+De app is opnieuw opgebouwd rond klanten, video's en versies. Waar dit hieronder afwijkt van de keuzes uit oktober, geldt dit.
+
+## 2026-12-22 — Meerdere bureaus in één app
+- Elke rij hoort bij een **werkruimte**. Row level security laat alleen leden erbij, en samengestelde foreign keys `(id, workspace_id)` maken het onmogelijk om een video van werkruimte A aan een klant van B te hangen.
+- Rollen: eigenaar (leden, abonnement, verwijderen) en editor (al het andere).
+- Limieten per abonnement staan in de tabel `plans`: plekken, transcriptieminuten per maand en opslag. De server controleert ze, de browser toont ze alleen.
+- Eén proefperiode per persoon (`profiles.trial_started_at`), ook na het verwijderen van een werkruimte.
+- De oude regel "alleen @flitsdigital.nl" is vervallen. De hook `hook_flits_only_signup` moet uit staan.
+- `supabase/tests/tenants.test.sql` bewaakt de toegangsregels.
+
+## 2026-12-22 — Bestanden in Cloudflare R2
+- Originelen blijven bewaard, want de export rekent altijd vanaf het origineel. Downloaden uit R2 kost niets.
+- Bestanden gaan nooit door onze functies. Die geven alleen tijdelijke links uit, per werkruimte gecontroleerd.
+- Uploads gaan in stukken van 16 MB, vier tegelijk. Na een onderbreking gaan alleen de ontbrekende stukken opnieuw. Kent de opslag de grootte van een stuk niet (lokale Supabase), dan gaat het voor de zekerheid opnieuw.
+
+## 2026-12-22 — Preview uit een lichte kopie
+- De editor speelt een proxy af met WebCodecs. Geluid is de klok; beeld volgt.
+- Het geluid van de proxy is Opus. AAC schuift ongeveer 44 ms door de aanloop van de encoder.
+- Gemeten over vier knippen, met verwisselde stukken: 0 samples verschil tussen wat je hoort en de bron.
+
+## 2026-12-22 — Export
+- Beeld wordt per bronframe getekend met de tijd van dat frame. Een variabele framerate blijft dus zo (480 van 480 tijdstempels gelijk).
+- Zonder knippen gaat het geluid ongewijzigd mee. PCM wordt daarom een `.mov`, AAC blijft `.mp4`.
+- Met knippen: AAC 192 kbps opnieuw, met 5 ms fade op elke knip. De gemeten aanloop van de AAC-encoder gaat eraf met een edit list; daarna 0 tot 1 sample verschil.
+- We vergroten nooit: een 1080p-bron wordt geen 4K.
+- Een export draait in het tabblad. Sluiten stopt hem; de browser waarschuwt.
+
+## 2026-12-22 — HDR wordt SDR
+- Captions hebben dan overal dezelfde kleur. Preview en export gebruiken dezelfde omzetting.
+- Chrome maakt HLG te donker. We corrigeren met een "screen"-laag van 60%. Grijswaarden 32/64/96/128 worden 30/65/96/125.
+- **Alleen gemeten op zelfgemaakte testbestanden.** Een echte iPhone-opname moet dit nog bevestigen.
+
+## 2026-12-22 — Wat versies delen
+- Tekstverbeteringen en woordtijden gelden voor alle versies van een video.
+- Knippen, verbergen, accenten, emoji, positie, formaat en stijl horen bij één versie.
+- Opslaan stuurt het revisienummer mee. Heeft iemand anders intussen opgeslagen, dan kies je: de nieuwste laden of je eigen werk als kopie bewaren.
+
+## 2026-12-22 — Claude-controleronde weer aan
+- Op verzoek van de handoff. Model `claude-opus-5-6` met server-side fallbacks. Dit model vraagt 30 dagen dataretentie bij Anthropic.
+- Zonder `ANTHROPIC_API_KEY` slaat de app deze stap over.
+
+## 2026-12-22 — Eigen fonts horen bij een klant
+De naam in een stijl krijgt een stukje van het klant-id. Twee klanten kunnen zo elk een eigen "Bangers" hebben, en een eigen font botst niet met een ingebouwd font.
+
+## 2026-12-22 — Betalen met Stripe
+- Checkout voor een nieuw abonnement, het klantportaal voor wisselen, opzeggen en facturen. Kaartgegevens komen nooit bij ons.
+- De webhook vertrouwt de inhoud van het bericht niet, maar vraagt het abonnement opnieuw op bij Stripe. De volgorde van berichten maakt daardoor niet uit.
+- Voor een nieuw abonnement vragen we eerst aan Stripe of er al een loopt, zodat niemand dubbel betaalt.
