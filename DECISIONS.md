@@ -265,6 +265,7 @@ De app is opnieuw opgebouwd rond klanten, video's en versies. Waar dit hieronder
 - Captions hebben dan overal dezelfde kleur. Preview en export gebruiken dezelfde omzetting.
 - Chrome maakt HLG te donker. We corrigeren met een "screen"-laag van 60%. Grijswaarden 32/64/96/128 worden 30/65/96/125.
 - **Alleen gemeten op zelfgemaakte testbestanden.** Een echte iPhone-opname moet dit nog bevestigen.
+- 2026-12-23: Flits Digital levert alleen aan vanuit DaVinci Resolve (SDR). HDR houdt livegang voor eigen gebruik dus niet tegen; test het wel voordat klanten van buiten rechtstreeks iPhone-video's uploaden.
 
 ## 2026-12-22 — Wat versies delen
 - Tekstverbeteringen en woordtijden gelden voor alle versies van een video.
@@ -312,3 +313,4 @@ Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werk
 - Het label staat op twee plekken, in het bestand en in de videostroom. We zetten beide goed: Apple leest het bestand, diensten die opnieuw omzetten lezen soms de stroom.
 - HDR-bronnen houden het label sRGB, want die zetten we zelf om naar sRGB.
 - Een export is 8-bit, ook bij een 10-bit bron.
+- Ook goed: een bron met kleurlabel 1-2-1 (lichtcurve niet ingevuld). ProRes kan Chrome niet lezen; de app weigert dat vóór het uploaden en vraagt om H.264 of HEVC.
