@@ -15,7 +15,9 @@ export const fontSizeFor = (style: CaptionStyle, frame: Size) => style.font.size
 /** Lays out one block. The chosen size is always honoured: what doesn't fit gets an extra line, never smaller letters. */
 export function layoutBlock(words: readonly LayoutWord[], style: CaptionStyle, position: { x: number; y: number }, frame: Size, measure: Measure): BlockLayout {
   const fontSize = fontSizeFor(style, frame);
-  const space = measure(" ", fontSize);
+  // The block behind a highlighted word sticks out on both sides; without extra room it touches the words next to it.
+  const pad = Math.max(style.active?.box?.padding ?? 0, style.accent?.box?.padding ?? 0) * fontSize;
+  const space = Math.max(measure(" ", fontSize), pad && pad + measure(" ", fontSize) * 0.75);
   const maxWidth = frame.width * MAX_TEXT_WIDTH;
   const emojiGap = fontSize * 0.18;
   const parts = words.map((w) => {

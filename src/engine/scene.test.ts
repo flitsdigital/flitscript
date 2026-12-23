@@ -124,6 +124,22 @@ describe("layout", () => {
   });
 });
 
+describe("space around a highlighted word", () => {
+  const measure = (text: string, size: number) => text.length * size * 0.25;
+  const words = [{ text: "om", emoji: null }, { text: "de", emoji: null }];
+  const gap = (style: typeof DEFAULT_STYLE) => {
+    const { items, fontSize } = layoutBlock(words, style, { x: 0.5, y: 0.5 }, { width: 1080, height: 1920 }, measure);
+    return (items[1]!.x - items[0]!.x - items[0]!.width) / fontSize;
+  };
+  it("keeps its block off the neighbours and leaves other styles alone", () => {
+    const box = { color: "#FF0000", padding: 0.4, radius: 0.2 };
+    const plain = { ...DEFAULT_STYLE, active: null, accent: { color: "#FFFFFF", box: null } };
+    expect(gap(plain)).toBeCloseTo(0.25);
+    expect(gap({ ...plain, active: { color: "#FFFFFF", box } })).toBeGreaterThan(box.padding + 0.1);
+    expect(gap({ ...plain, accent: { color: "#FFFFFF", box } })).toBeGreaterThan(box.padding + 0.1);
+  });
+});
+
 describe("animation", () => {
   it("shows something on the very first frame and settles exactly", () => {
     for (const id of ["none", "fade", "pop", "slide-up", "bounce"] as const) {
