@@ -147,13 +147,14 @@ function UsagePanel() {
   const { workspace } = useSession();
   const { data: u } = useUsage(workspace.id);
   if (!u) return <Skeleton className="h-44" />;
+  const unlimited = u.plan === "unlimited";
   const rows = [
-    { label: "Transcriptie deze maand", used: u.secondsUsed, limit: u.secondsLimit, text: `${Math.ceil(u.secondsUsed / 60).toLocaleString("nl-NL")} van ${Math.round(u.secondsLimit / 60).toLocaleString("nl-NL")} minuten` },
-    { label: "Opslag", used: u.bytesUsed, limit: u.bytesLimit, text: `${u.bytesUsed ? bytes(u.bytesUsed) : "0 GB"} van ${bytes(u.bytesLimit)}` },
-    { label: "Leden", used: u.seatsUsed, limit: u.seats, text: `${u.seatsUsed} van ${u.seats}` },
+    { label: "Transcriptie deze maand", used: u.secondsUsed, limit: u.secondsLimit, text: unlimited ? plural(Math.ceil(u.secondsUsed / 60), "minuut", "minuten") : `${Math.ceil(u.secondsUsed / 60).toLocaleString("nl-NL")} van ${Math.round(u.secondsLimit / 60).toLocaleString("nl-NL")} minuten` },
+    { label: "Opslag", used: u.bytesUsed, limit: u.bytesLimit, text: `${u.bytesUsed ? bytes(u.bytesUsed) : "0 GB"}${unlimited ? "" : ` van ${bytes(u.bytesLimit)}`}` },
+    { label: "Leden", used: u.seatsUsed, limit: u.seats, text: `${u.seatsUsed}${unlimited ? "" : ` van ${u.seats}`}` },
   ];
   return (
-    <Panel title="Gebruik">
+    <Panel title="Gebruik" description={unlimited ? "Deze werkruimte heeft geen limieten." : undefined}>
       <div className="flex flex-col gap-4">
         {rows.map((r) => (
           <div key={r.label} className="flex flex-col gap-2">
@@ -161,7 +162,7 @@ function UsagePanel() {
               <span>{r.label}</span>
               <span className="text-muted">{r.text}</span>
             </span>
-            <Progress value={r.used / r.limit} label={r.label} />
+            {!unlimited && <Progress value={r.used / r.limit} label={r.label} />}
           </div>
         ))}
       </div>
@@ -211,7 +212,7 @@ function Members() {
           </form>
         </Panel>
       )}
-      <Panel title="Leden" description={usage && `${usage.seatsUsed} van ${plural(usage.seats, "plek", "plekken")} in gebruik`}>
+      <Panel title="Leden" description={usage && usage.plan !== "unlimited" ? `${usage.seatsUsed} van ${plural(usage.seats, "plek", "plekken")} in gebruik` : undefined}>
         <ul className="-my-2 divide-y divide-line">
           {data?.members.map((m) => (
             <li key={m.user_id} className="flex items-center gap-3 py-3">

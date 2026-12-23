@@ -1,6 +1,6 @@
 -- Two agencies that must never see or touch each other's rows. Run with `supabase test db`.
 begin;
-select plan(53);
+select plan(55);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'anna.berg@een.test'),
@@ -116,6 +116,13 @@ select results_eq(
   $$select (select id from ids where name = 'ws1') || '/v/30000000-0000-0000-0000-000000000009/wees.mov'$$, 'only an old file without its video may go');
 select is((select size from public.stored_files where key like '%/film.mov'), 500::bigint, 'a file nobody booked counts from now on');
 select is((select count(*)::int from public.stored_files where key = 'b'), 1, 'a fresh booking stays');
+
+-- Unlimited, for our own workspace
+select set_config('role', 'postgres', true);
+update public.workspaces set plan_id = 'unlimited' where id = (select id from ids where name = 'ws1');
+select set_config('role', 'service_role', true);
+select isnt(public.charge_usage((select id from ids where name = 'ws1'), null, 'transcription', 90000), null, 'unlimited has room for 25 hours');
+select ok(public.reserve_file((select id from ids where name = 'ws1'), 'groot', 50000000000000), 'and for 50 TB');
 
 -- Seats: an invite from before the plan got smaller
 select set_config('role', 'postgres', true);

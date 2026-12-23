@@ -320,3 +320,4 @@ Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werk
 - De limieten blijven, want transcriptie en opslag kosten ons geld. Eén eigen werkruimte per persoon.
 - Wie zijn werkruimte verwijdert en een nieuwe maakt, krijgt pas de volgende maand weer minuten. Anders was opnieuw beginnen een manier om onbeperkt te transcriberen.
 - De betaalde plannen en de Stripe-code op de server blijven staan voor later.
+- Onze eigen werkruimte staat op het plan `unlimited`: geen limieten. Dat plan is met de hand in de database gezet en niet te kiezen in de app.
