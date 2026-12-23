@@ -1,8 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
-import { env, HttpError } from "./http.js";
+import { HttpError } from "./http.js";
 
-export const stripeClient = () => new Stripe(env("STRIPE_SECRET_KEY"));
+export function stripeClient(): Stripe {
+  if (!process.env.STRIPE_SECRET_KEY) throw new HttpError(501, "Betalen kan nog niet. Probeer het later opnieuw.");
+  return new Stripe(process.env.STRIPE_SECRET_KEY);
+}
 
 type Workspace = { id: string; name: string; plan_id: string; stripe_customer_id: string | null; stripe_subscription_id: string | null };
 

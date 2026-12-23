@@ -26,7 +26,7 @@ export const route =
 
 export function env(name: string): string {
   const value = process.env[name];
-  if (!value) throw new HttpError(501, `${name} is niet ingesteld op de server.`);
+  if (!value) throw new Error(`${name} is niet ingesteld op de server.`); // for the log, not for the user
   return value;
 }
 

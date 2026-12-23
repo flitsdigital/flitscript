@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { billingUrl, cancelSubscriptions, syncSubscription } from "./billing.js";
+import { billingUrl, cancelSubscriptions, stripeClient, syncSubscription } from "./billing.js";
 
 type Row = Record<string, unknown>;
 const PLANS: Row[] = [
@@ -101,4 +101,10 @@ it("cancels everything before a workspace goes, and needs no Stripe when nothing
   subs = [sub("sub_1", "active"), sub("sub_2", "past_due")];
   await cancelSubscriptions(() => stripe, admin, "w");
   expect(calls.cancel).toHaveBeenCalledTimes(2);
+});
+
+it("says in plain words that paying isn't possible yet", () => {
+  vi.stubEnv("STRIPE_SECRET_KEY", "");
+  expect(stripeClient).toThrow("Betalen kan nog niet");
+  vi.unstubAllEnvs();
 });
