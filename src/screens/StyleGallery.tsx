@@ -313,7 +313,8 @@ function StylePreview({ client, style, onMove }: { client: ClientWithCount; styl
   };
 
   return (
-    <div className="flex min-w-[290px] flex-1 flex-col items-center gap-3.5 py-2">
+    // Stays in view next to the controls. Below 1180px the controls wrap underneath, where it would cover them.
+    <div className="flex min-w-[290px] flex-1 flex-col items-center gap-3.5 py-2 min-[1180px]:sticky min-[1180px]:top-10">
       <div className="relative overflow-hidden rounded-[10px] bg-[linear-gradient(165deg,#5a4636,#2a2119_55%,#15110d)] shadow-[0_30px_80px_rgb(0_0_0/0.6)]" style={BOX}>
         <canvas ref={canvas} role="img" aria-label="Voorbeeld van de stijl. Sleep de caption om hem te verplaatsen." onPointerDown={drag} className="size-full cursor-grab touch-none active:cursor-grabbing" />
         {guide && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-accent" />}

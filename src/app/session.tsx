@@ -57,7 +57,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
 function SignedIn({ user, children }: { user: User; children: ReactNode }) {
   const [chosen, setChosen] = useState(() => localStorage.getItem(LAST));
-  const workspaces = useQuery({ queryKey: ["workspaces", user.id], queryFn: () => loadWorkspaces(user.id), staleTime: 60_000 });
+  // Without a workspace: look again on focus, it may have been made in another tab.
+  const workspaces = useQuery({ queryKey: ["workspaces", user.id], queryFn: () => loadWorkspaces(user.id), staleTime: (q) => (q.state.data?.length ? 60_000 : 0) });
   const profile = useQuery({
     queryKey: ["profile", user.id],
     queryFn: async () => (await supabase.from("profiles").select("name").eq("id", user.id).maybeSingle()).data?.name ?? "",
