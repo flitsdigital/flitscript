@@ -40,7 +40,7 @@ export const POST = route(async (request) => {
       requireActive(usage);
       const { data: fits, error } = await admin.rpc("reserve_file", { ws: input.workspaceId, file_key: own(input.key), file_size: input.size });
       if (error) throw error;
-      if (!fits) throw new HttpError(402, "De opslag van je werkruimte is vol. Verwijder oude video's of kies een groter abonnement.");
+      if (!fits) throw new HttpError(402, "De opslag van je werkruimte is vol. Verwijder oude video's of exports.");
       if (input.action === "put") return Response.json({ url: await putUrl(input.key, input.size) });
       return Response.json({ uploadId: await createUpload(input.key, input.contentType) });
     }

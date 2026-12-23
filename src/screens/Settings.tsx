@@ -1,20 +1,19 @@
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { Mail, MoreHorizontal, UserPlus } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { bytes, plural } from "../app/format";
 import { ConfirmByName, DeleteAccount } from "../app/DeleteAccount";
 import { useSession } from "../app/session";
 import { useTitle } from "../app/title";
 import { Page } from "../app/Shell";
 import { api, must, queryClient, supabase } from "../data/db";
-import { invalidate, useMembers, usePlans, useUsage } from "../data/queries";
+import { invalidate, useMembers, useUsage } from "../data/queries";
 import { Avatar, Button, Field, FormDialog, IconButton, Input, Menu, Progress, Skeleton } from "../ui/kit";
-import { cn } from "../ui/cn";
 import { toast } from "../ui/toast";
 
-export const SETTINGS_TABS = ["werkruimte", "leden", "abonnement", "profiel"] as const;
+export const SETTINGS_TABS = ["werkruimte", "leden", "profiel"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
-const LABEL: Record<SettingsTab, string> = { werkruimte: "Werkruimte", leden: "Leden", abonnement: "Abonnement", profiel: "Profiel" };
+const LABEL: Record<SettingsTab, string> = { werkruimte: "Werkruimte", leden: "Leden", profiel: "Profiel" };
 
 export function Settings() {
   useTitle("Instellingen");
@@ -31,7 +30,6 @@ export function Settings() {
       </nav>
       {tab === "werkruimte" && <WorkspaceTab />}
       {tab === "leden" && <Members />}
-      {tab === "abonnement" && <Billing />}
       {tab === "profiel" && <Profile />}
     </Page>
   );
@@ -110,7 +108,7 @@ function WorkspaceTab() {
       {owner && (
         <Panel
           title="Werkruimte verwijderen"
-          description="Verwijdert alle klanten, video's, stijlen en exports voor iedereen, en stopt het abonnement."
+          description="Verwijdert alle klanten, video's, stijlen en exports voor iedereen."
           action={
             <Button variant="danger" onClick={() => setDialog("delete")}>
               Verwijderen
@@ -134,7 +132,7 @@ function WorkspaceTab() {
         onClose={() => setDialog(null)}
         name={workspace.name}
         title="Werkruimte verwijderen?"
-        description="Alles in deze werkruimte wordt meteen gewist en het abonnement stopt direct. Een nieuwe werkruimte krijgt geen nieuwe proefperiode. Dit kun je niet terugdraaien."
+        description="Alles in deze werkruimte wordt meteen gewist. Een nieuwe werkruimte krijgt pas volgende maand weer minuten voor transcriptie. Dit kun je niet terugdraaien."
         onConfirm={async () => {
           await api("remove", { what: "workspace", workspaceId: workspace.id });
           toast.success(`${workspace.name} is verwijderd`);
@@ -260,102 +258,6 @@ function Members() {
           ))}
         </ul>
       </Panel>
-    </>
-  );
-}
-
-const euro = (cents: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", minimumFractionDigits: 0 }).format(cents / 100);
-
-function Billing() {
-  const { workspace } = useSession();
-  const { data: plans } = usePlans();
-  const { data: usage } = useUsage(workspace.id);
-  const [busy, setBusy] = useState<string | null>(null);
-  const owner = workspace.role === "owner";
-  const { betaald } = useSearch({ from: "/shell/instellingen" });
-  const navigate = useNavigate();
-  // Back from paying: Stripe tells our server, usually within seconds. Look until it has.
-  const arrived = !!betaald && !!usage?.active && usage.plan === betaald;
-  useEffect(() => {
-    if (!betaald) return;
-    const done = () => void navigate({ to: "/instellingen", search: { tab: "abonnement" }, replace: true });
-    if (arrived) {
-      toast.success("Gelukt. Je abonnement is actief.");
-      return done();
-    }
-    const poll = setInterval(() => void invalidate("usage"), 2000);
-    const stop = setTimeout(done, 30_000);
-    return () => {
-      clearInterval(poll);
-      clearTimeout(stop);
-    };
-  }, [betaald, arrived, navigate]);
-  if (!plans || !usage) return <Skeleton className="h-80" />;
-
-  async function go(plan: string | null) {
-    setBusy(plan ?? "portal");
-    try {
-      const { url } = await api<{ url: string }>("billing", { workspaceId: workspace.id, plan });
-      location.assign(url);
-    } catch (error) {
-      toast.error(error);
-      setBusy(null);
-    }
-  }
-  const trialDays = Math.max(0, Math.ceil((Date.parse(usage.trialEndsAt) - Date.now()) / 86_400_000));
-  const paying = usage.plan !== "trial" && usage.active;
-  const title = betaald
-    ? "We verwerken je betaling…"
-    : usage.plan === "trial"
-      ? usage.active
-        ? `Proefperiode: nog ${plural(trialDays, "dag", "dagen")}`
-        : "Je proefperiode is afgelopen"
-      : paying
-        ? `Je hebt ${plans.find((p) => p.id === usage.plan)?.name ?? usage.plan}`
-        : "Je abonnement is gestopt";
-  return (
-    <>
-      <Panel
-        title={title}
-        description={!owner ? "Alleen een eigenaar kan het abonnement wijzigen." : usage.status === "past_due" ? "De laatste betaling is niet gelukt. Controleer je betaalgegevens, anders stopt het abonnement." : paying ? "Facturen, betaalgegevens en opzeggen regel je op de betaalpagina." : "Kies een abonnement om door te gaan. Je kunt elke maand opzeggen."}
-        action={
-          owner &&
-          usage.status && (
-            <Button loading={busy === "portal"} onClick={() => void go(null)}>
-              Betaling beheren
-            </Button>
-          )
-        }
-      />
-      <div className="grid grid-cols-3 gap-4">
-        {plans
-          .filter((p) => p.price_cents > 0)
-          .map((p) => {
-            const current = paying && p.id === usage.plan;
-            return (
-              <section key={p.id} className={cn("flex flex-col gap-5 rounded-xl border bg-well p-5", current ? "border-accent-line" : "border-line")}>
-                <div className="flex flex-col gap-1">
-                  <h3 className="font-semibold">{p.name}</h3>
-                  <p>
-                    <span className="text-[26px] font-semibold tracking-[-0.02em]">{euro(p.price_cents)}</span> <span className="text-[13px] text-muted">per maand, excl. btw</span>
-                  </p>
-                </div>
-                <ul className="flex flex-1 flex-col gap-1.5 text-[13px] text-dim">
-                  <li>{plural(p.seats, "lid", "leden")}</li>
-                  <li>{p.minutes.toLocaleString("nl-NL")} minuten transcriptie per maand</li>
-                  <li>{bytes(p.storage_gb * 1e9)} opslag</li>
-                  <li>Onbeperkt klanten, versies en exports</li>
-                </ul>
-                {(owner || current) && (
-                  <Button variant={current ? "secondary" : "primary"} disabled={current} loading={busy === p.id} onClick={() => void go(p.id)}>
-                    {current ? "Huidig abonnement" : `Kies ${p.name}`}
-                  </Button>
-                )}
-              </section>
-            );
-          })}
-      </div>
-      <UsagePanel />
     </>
   );
 }

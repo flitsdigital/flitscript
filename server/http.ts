@@ -82,5 +82,5 @@ export async function requireOwner(request: Request, workspaceId: string): Promi
 }
 
 export function requireActive(usage: Usage): void {
-  if (!usage.active) throw new HttpError(402, usage.plan === "trial" ? "Je proefperiode is afgelopen. Kies een abonnement bij Instellingen." : "Je abonnement is niet actief. Bekijk het bij Instellingen.");
+  if (!usage.active) throw new HttpError(402, "Deze werkruimte is niet actief.");
 }

@@ -65,7 +65,9 @@ Doe dit één keer, in deze volgorde. Sleutels zet je zelf in Vercel, nooit in d
 4. Voeg een lifecycle-regel toe die onafgemaakte multipart-uploads na 7 dagen opruimt.
 5. Gebruik voor elke omgeving een eigen bucket. De nachtelijke controle verwijdert bestanden waarvan de video niet in de gekoppelde database staat.
 
-### 3. Stripe
+### 3. Stripe (nu niet nodig)
+
+De app is voorlopig gratis en toont geen prijzen. De servercode voor Stripe staat er nog; het scherm Abonnement staat in de geschiedenis van git (vóór 23 december 2026). Pas als je gaat verkopen:
 
 1. Maak drie producten met een maandprijs in euro, exclusief btw: Solo € 29, Team € 79, Bureau € 199.
 2. Koppel de prijzen in de SQL-editor van Supabase. Test- en live-modus hebben elk eigen id's:
@@ -93,16 +95,15 @@ Wil je een prijs, minuten, opslag of plekken wijzigen? Pas de tabel `plans` aan 
 
 ### 5. Uitgavenlimieten
 
-Stel bij ElevenLabs en Anthropic een maandelijks maximum in. De app begrenst het verbruik per werkruimte, maar iemand kan met veel mailadressen veel proefperiodes starten.
+Stel bij ElevenLabs en Anthropic een maandelijks maximum in. De app begrenst het verbruik per werkruimte, maar iemand kan met veel mailadressen veel gratis werkruimtes maken.
 
 ### 6. Proefronde
 
-Loop dit door op het echte domein, met Stripe in testmodus:
+Loop dit door op het echte domein:
 
 - account maken, werkruimte aanmaken, collega uitnodigen;
 - een iPhone-video in HDR en een video met variabele framerate uploaden, knippen, exporteren en naast het origineel leggen;
 - een upload halverwege afbreken en hervatten (dit test ook of R2 de ondertekende bestandsgrootte accepteert);
-- abonnement nemen, wisselen en opzeggen;
 - werkruimte en account verwijderen.
 
-Nog zelf te regelen: algemene voorwaarden en een privacyverklaring (zet de adressen in `VITE_TERMS_URL` en `VITE_PRIVACY_URL`, dan staan ze op het inlogscherm; noem daarin dat na het verwijderen van een account een versleutelde vorm van het mailadres bewaard blijft, om een tweede proefperiode te voorkomen) en verwerkersovereenkomsten met Supabase, Cloudflare, Vercel, Stripe, ElevenLabs en Anthropic.
+Nog zelf te regelen: algemene voorwaarden en een privacyverklaring (zet de adressen in `VITE_TERMS_URL` en `VITE_PRIVACY_URL`, dan staan ze op het inlogscherm; noem daarin dat na het verwijderen van een account een versleutelde vorm van het mailadres bewaard blijft, om steeds opnieuw gratis minuten te voorkomen) en verwerkersovereenkomsten met Supabase, Cloudflare, Vercel, Stripe, ElevenLabs en Anthropic.

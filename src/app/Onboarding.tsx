@@ -23,7 +23,6 @@ export async function createWorkspace(name: string): Promise<string> {
 /** First visit: join the workspace you were invited to, or start your own. */
 export function Onboarding({ email, onDone }: { email: string; onDone: (workspace: string) => void }) {
   const invites = useInvites(email);
-  const trial = useQuery({ queryKey: ["trial", email], queryFn: () => must(supabase.rpc("trial_available")) });
   const [deleting, setDeleting] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,7 +71,7 @@ export function Onboarding({ email, onDone }: { email: string; onDone: (workspac
         <Button type="submit" variant="primary" size="lg" className="h-11" disabled={!name.trim()} loading={busy === "new"}>
           Werkruimte maken
         </Button>
-        <p className="text-center text-[13px] text-muted">{trial.data === false ? "Je proefperiode is al gebruikt. Kies hierna een abonnement." : trial.data ? "14 dagen gratis, zonder betaalgegevens." : "\u00a0"}</p>
+        <p className="text-center text-[13px] text-muted">Gratis te gebruiken, zonder betaalgegevens.</p>
       </form>
       <div className="flex flex-col items-center gap-2 text-[13px] text-muted">
         <span>{email}</span>

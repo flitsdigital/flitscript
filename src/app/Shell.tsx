@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { ChevronsUpDown, Download, House, LogOut, Plus, Search, SlidersHorizontal, UserPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useClients, useUsage } from "../data/queries";
+import { useClients } from "../data/queries";
 import { useActiveExports } from "../export/queue";
 import { hasJobs } from "../upload/jobs";
 import { UploadProvider } from "../upload/UploadProvider";
@@ -23,7 +23,6 @@ export function Shell() {
       <div className="flex h-full">
         <Sidebar />
         <main className="scroll my-2 mr-2 flex-1 rounded-[14px] border border-line bg-panel">
-          <TrialNotice />
           <Outlet />
         </main>
       </div>
@@ -68,14 +67,15 @@ function Sidebar() {
           ...(invites.data?.map((i) => ({ label: `Meedoen met ${i.workspace_name}`, icon: <UserPlus />, onSelect: () => void acceptInvite(i.id).then(openWorkspace, toast.error) })) ?? []),
           "-",
           ...(workspace.role === "owner" ? [{ label: "Leden uitnodigen", icon: <UserPlus />, onSelect: () => void navigate({ to: "/instellingen", search: { tab: "leden" } }) }] : []),
-          { label: "Nieuwe werkruimte", icon: <Plus />, onSelect: () => setNewWorkspace("") },
+          // One of your own per person, as long as it is free.
+          ...(workspaces.some((w) => w.created_by === user.id && w.plan_id === "trial") ? [] : [{ label: "Nieuwe werkruimte", icon: <Plus />, onSelect: () => setNewWorkspace("") }]),
         ]}
       />
       <FormDialog
         open={newWorkspace !== null}
         onClose={() => setNewWorkspace(null)}
         title="Nieuwe werkruimte"
-        description="Met eigen klanten, leden en een eigen abonnement."
+        description="Met eigen klanten en leden."
         submit="Werkruimte maken"
         disabled={!newWorkspace?.trim()}
         onSubmit={async () => openWorkspace(await createWorkspace(newWorkspace ?? ""))}
@@ -157,29 +157,6 @@ function Sidebar() {
       </div>
       <ClientDialog open={adding} onClose={() => setAdding(false)} onCreated={(clientId) => void navigate({ to: "/klant/$clientId", params: { clientId }, search: { tab: "videos" } })} />
     </nav>
-  );
-}
-
-/** Only when there is something to do: the last days of a trial, or a plan that stopped. */
-function TrialNotice() {
-  const { workspace } = useSession();
-  const { data: usage } = useUsage(workspace.id);
-  if (!usage) return null;
-  const days = Math.ceil((Date.parse(usage.trialEndsAt) - Date.now()) / 86_400_000);
-  let text: ReactNode = null;
-  if (usage.plan === "trial") {
-    if (!usage.active) text = "Je proefperiode is afgelopen. Je video's blijven staan; uploaden kan weer met een abonnement.";
-    else if (days <= 5) text = `Je proefperiode loopt nog ${days === 1 ? "1 dag" : `${days} dagen`}.`;
-  } else if (!usage.active) text = "Je abonnement is niet actief.";
-  else if (usage.status === "past_due") text = "De laatste betaling is mislukt. Controleer je betaalgegevens.";
-  if (!text) return null;
-  return (
-    <div className="sticky top-0 z-10 flex items-center justify-center gap-3 border-b border-accent-line bg-accent-bg px-6 py-2.5 text-[13px] text-accent-ink">
-      {text}
-      <Link to="/instellingen" search={{ tab: "abonnement" }} className="font-semibold text-ink underline-offset-4 hover:underline">
-        {usage.active && usage.status === "past_due" ? "Betaling bijwerken" : "Bekijk abonnementen"}
-      </Link>
-    </div>
   );
 }
 

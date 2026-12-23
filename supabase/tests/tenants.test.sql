@@ -1,6 +1,6 @@
 -- Two agencies that must never see or touch each other's rows. Run with `supabase test db`.
 begin;
-select plan(52);
+select plan(53);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'anna.berg@een.test'),
@@ -68,7 +68,7 @@ with x as (delete from public.members where user_id = '00000000-0000-0000-0000-0
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a', 'anna.berg@een.test');
 select throws_ok($$delete from public.members where user_id = '00000000-0000-0000-0000-00000000000a'$$, 'P0001', null, 'the last owner can''t leave');
 
--- One trial per person
+-- One free workspace per person
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', 'bas@twee.test');
 select throws_ok($$select public.create_workspace('Nog een')$$, 'P0001', null, 'no second trial next to the first');
 select throws_ok($$update public.profiles set trial_started_at = null$$, '42501', null, 'nobody restarts their own trial');
@@ -76,7 +76,8 @@ select set_config('role', 'postgres', true);
 delete from public.workspaces where id = (select id from ids where name = 'ws2');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', 'bas@twee.test');
 select lives_ok($$insert into ids select 'ws3', public.create_workspace('Opnieuw')$$, 'a new workspace after deleting the old one');
-select is((public.workspace_usage((select id from ids where name = 'ws3')) ->> 'active')::boolean, false, 'but the trial does not start again');
+select ok((public.workspace_usage((select id from ids where name = 'ws3')) ->> 'active')::boolean, 'free does not end');
+select is(public.workspace_usage((select id from ids where name = 'ws3')) -> 'secondsUsed', public.workspace_usage((select id from ids where name = 'ws3')) -> 'secondsLimit', 'but starting over gives no new minutes');
 
 select set_config('role', 'postgres', true);
 delete from public.workspaces where id = (select id from ids where name = 'ws3');
@@ -84,7 +85,7 @@ delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'bas+2@twee.test');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000d', 'bas+2@twee.test');
 insert into ids select 'ws4', public.create_workspace('Nieuw account');
-select is((public.workspace_usage((select id from ids where name = 'ws4')) ->> 'active')::boolean, false, 'nor with a new account on the same address');
+select is(public.workspace_usage((select id from ids where name = 'ws4')) -> 'secondsUsed', public.workspace_usage((select id from ids where name = 'ws4')) -> 'secondsLimit', 'nor does a new account on the same address');
 
 -- A planted password
 select set_config('role', 'postgres', true);
@@ -93,7 +94,7 @@ select is((select encrypted_password from auth.users where email = 'eva@een.test
 update auth.users set encrypted_password = 'hash' where email = 'eva@een.test';
 select is((select encrypted_password from auth.users where email = 'eva@een.test'), '', 'not later either');
 
--- Metered use, as the server. A trial has 60 minutes and 20 GB.
+-- Metered use, as the server. Free has 60 minutes and 20 GB.
 select set_config('role', 'service_role', true);
 select isnt(public.charge_usage((select id from ids where name = 'ws1'), '00000000-0000-0000-0000-00000000000a', 'transcription', 3000), null, 'use within the plan');
 select is(public.charge_usage((select id from ids where name = 'ws1'), null, 'transcription', 601), null, 'not a second more than the plan');
@@ -121,7 +122,7 @@ select set_config('role', 'postgres', true);
 with i as (insert into public.invites (workspace_id, email) select id, 'eva@een.test' from ids where name = 'ws1' returning id) insert into ids select 'late', id from i;
 update public.workspaces set plan_id = 'solo' where id = (select id from ids where name = 'ws1');
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000e', 'eva@een.test');
-select throws_ok($$select public.accept_invite((select id from ids where name = 'late'))$$, 'P0001', 'Alle plekken in deze werkruimte zijn bezet. Vraag de eigenaar om een groter abonnement.', 'no more members than seats');
+select throws_ok($$select public.accept_invite((select id from ids where name = 'late'))$$, 'P0001', 'Alle plekken in deze werkruimte zijn bezet. Vraag de eigenaar om plek te maken.', 'no more members than seats');
 
 -- One workspace can't fill the database
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a', 'anna.berg@een.test');

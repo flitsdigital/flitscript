@@ -12,9 +12,9 @@ export const invalidate = (...tables: string[]) => Promise.all(tables.map((t) =>
 
 /* ---------------------------------------------------------------- workspaces */
 
-export type Workspace = { id: string; name: string; plan_id: string; role: "owner" | "editor" };
+export type Workspace = { id: string; name: string; plan_id: string; created_by: string | null; role: "owner" | "editor" };
 export const loadWorkspaces = async (userId: string): Promise<Workspace[]> =>
-  (await must(supabase.from("members").select("role, workspaces!inner(id, name, plan_id)").eq("user_id", userId).order("created_at"))).map((m) => ({
+  (await must(supabase.from("members").select("role, workspaces!inner(id, name, plan_id, created_by)").eq("user_id", userId).order("created_at"))).map((m) => ({
     ...m.workspaces,
     role: m.role as Workspace["role"],
   }));
@@ -192,4 +192,3 @@ export const useMembers = (ws: string) =>
       return { members, invites };
     },
   });
-export const usePlans = () => useQuery({ queryKey: ["plans"], queryFn: () => must(supabase.from("plans").select("*").order("position")), staleTime: Infinity });

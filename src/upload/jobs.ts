@@ -258,8 +258,8 @@ export async function startUpload(client: Pick<Client, "id" | "name" | "workspac
   const workspace_id = client.workspace_id;
   const { meta, print } = await inspect(file);
   const usage = (await must(supabase.rpc("workspace_usage", { ws: workspace_id }))) as unknown as Usage;
-  if (!usage.active) throw new AppError(usage.plan === "trial" ? "Je proefperiode is afgelopen. Kies een abonnement bij Instellingen." : "Je abonnement is niet actief. Bekijk het bij Instellingen.");
-  if (usage.bytesUsed + file.size > usage.bytesLimit) throw new AppError("De opslag van je werkruimte is vol. Verwijder oude video's of kies een groter abonnement.");
+  if (!usage.active) throw new AppError("Deze werkruimte is niet actief.");
+  if (usage.bytesUsed + file.size > usage.bytesLimit) throw new AppError("De opslag van je werkruimte is vol. Verwijder oude video's of exports.");
 
   const duration = clipDuration(meta);
   const video = await must(supabase.from("videos").insert({ workspace_id, client_id: client.id, title: titleOf(file.name), duration }).select().single());

@@ -314,3 +314,9 @@ Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werk
 - HDR-bronnen houden het label sRGB, want die zetten we zelf om naar sRGB.
 - Een export is 8-bit, ook bij een 10-bit bron.
 - Ook goed: een bron met kleurlabel 1-2-1 (lichtcurve niet ingevuld). ProRes kan Chrome niet lezen; de app weigert dat vóór het uploaden en vraagt om H.264 of HEVC.
+
+## 2026-12-23 — Voorlopig gratis
+- Geen proefperiode, prijzen of betaalknoppen meer. Iedereen begint op het plan `trial`, dat nu Gratis heet en niet verloopt: 60 minuten transcriptie per maand, 20 GB en 3 leden per werkruimte.
+- De limieten blijven, want transcriptie en opslag kosten ons geld. Eén eigen werkruimte per persoon.
+- Wie zijn werkruimte verwijdert en een nieuwe maakt, krijgt pas de volgende maand weer minuten. Anders was opnieuw beginnen een manier om onbeperkt te transcriberen.
+- De betaalde plannen en de Stripe-code op de server blijven staan voor later.

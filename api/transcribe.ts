@@ -21,7 +21,7 @@ export const POST = route(async (request) => {
   const admin = asAdmin();
   const { data: charge, error } = await admin.rpc("charge_usage", { ws: workspaceId, who: usage.userId, used_for: "transcription", used_seconds: seconds });
   if (error) throw error;
-  if (charge === null) throw new HttpError(402, "De transcriptieminuten van deze maand zijn op. Kies een groter abonnement bij Instellingen.");
+  if (charge === null) throw new HttpError(402, "De transcriptieminuten van deze maand zijn op. Volgende maand kun je weer verder.");
 
   const keyterms = sanitizeKeyterms(form.getAll("keyterms").filter((v): v is string => typeof v === "string"));
   let words;
