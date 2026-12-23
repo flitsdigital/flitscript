@@ -9,7 +9,7 @@ import { toMessage } from "../data/db";
 import { fileUrl, freshFileUrl } from "../data/files";
 import { useStyles, type Style } from "../data/queries";
 import { DEFAULT_STYLE } from "../engine/presets";
-import { copyWords, cutRange, cutWords, hideWords, pasteAt, setSegments, showWords } from "../engine/edits";
+import { copyWords, cutRange, cutWords, hideWords, pasteAt, setSegments, showWords, versionStyle } from "../engine/edits";
 import { historyReducer, initHistory, type HistoryAction } from "../engine/history";
 import { buildScene } from "../engine/scene";
 import { extractRange, removeSegment, splitAt } from "../engine/timeline";
@@ -26,6 +26,7 @@ import { Project, type Version } from "./project";
 import { Script } from "./Script";
 import { Stage } from "./Stage";
 import { StylePanel } from "./StylePanel";
+import { ExportStatus } from "../export/ExportStatus";
 import { Timeline } from "./Timeline";
 
 export function EditorPage() {
@@ -127,8 +128,8 @@ function VersionEditor({ project, version, player, styles, reload }: { project: 
   );
   const doc = history.present;
   const config = (styles.find((s) => s.id === doc.styleId) ?? styles.find((s) => s.id === state.client.default_style_id))?.config ?? DEFAULT_STYLE;
-  const style = useMemo(() => withKnownFont(config), [config]);
   const { words, edit, format } = doc;
+  const style = useMemo(() => withKnownFont(versionStyle(config, edit)), [config, edit.style]);
   const scene = useMemo(() => buildScene({ words, edit, format, style }), [words, edit, format, style]);
   const fontReady = useFont(style.font.family, style.font.weight);
   const [selection, setSelection] = useState<Selection>(null);
@@ -236,7 +237,7 @@ function VersionEditor({ project, version, player, styles, reload }: { project: 
           <section aria-label="Preview" className={cn(PANEL, "relative min-w-0 flex-1 bg-well")}>
             <Stage />
           </section>
-          <aside aria-label="Caption style" className={cn(PANEL, "flex w-[clamp(210px,18vw,250px)] shrink-0 flex-col overflow-hidden")}>
+          <aside aria-label="Caption style" className={cn(PANEL, "flex shrink-0 flex-col overflow-hidden")}>
             <StylePanel />
           </aside>
         </div>
@@ -328,6 +329,7 @@ function TopBar({ onExport }: { onExport: () => void }) {
       <VersionTabs />
       <div className="flex-1" />
       <SaveNotice />
+      <ExportStatus />
       <div className="flex items-center">
         <IconButton label="Ongedaan maken" keys="⌘Z" disabled={!canUndo} onClick={undo}>
           <Undo2 />

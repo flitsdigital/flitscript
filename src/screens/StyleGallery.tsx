@@ -332,9 +332,11 @@ const WEIGHT: Record<number, string> = { 100: "Thin", 200: "Extra light", 300: "
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 /** Sizes read as pixels on a 1080 wide video, which is what people know from other tools. */
 const pixels = (v: number) => String(Math.round(v * 1080));
+type StyleClient = Pick<ClientWithCount, "id" | "workspace_id">;
 const BLOCK = { color: "#4C8DFF", padding: 0.22, radius: 0.2 };
 
-function Controls({ client, style: s, set }: { client: ClientWithCount; style: CaptionStyle; set: (next: (style: CaptionStyle) => CaptionStyle) => void }) {
+/** Everything you can set about a style. Also used in the editor, for one version. */
+export function Controls({ client, style: s, set }: { client: StyleClient; style: CaptionStyle; set: (next: (style: CaptionStyle) => CaptionStyle) => void }) {
   const [open, setOpen] = useState<string>("Tekst");
   const patch = (p: Partial<CaptionStyle>) => set((d) => ({ ...d, ...p }));
   const section = (title: string, summary: string, color: string | null, body: ReactNode) => (
@@ -560,7 +562,7 @@ function Tone({ label, value, text, onChange }: { label: string; value: CaptionS
   );
 }
 
-function FontPicker({ client, font, onChange }: { client: ClientWithCount; font: CaptionStyle["font"]; onChange: (font: CaptionStyle["font"]) => void }) {
+function FontPicker({ client, font, onChange }: { client: StyleClient; font: CaptionStyle["font"]; onChange: (font: CaptionStyle["font"]) => void }) {
   const families = useFontFamilies(client.id);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);

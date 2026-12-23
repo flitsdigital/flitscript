@@ -5,7 +5,7 @@ import { exportName, resolutionsFor, toSrt, toVtt, videoBitrate } from "./output
 import { DEFAULT_STYLE } from "./presets";
 import { buildScene } from "./scene";
 import { totalDuration } from "./timeline";
-import { emptyEdit, type EditorDoc } from "./types";
+import { emptyEdit, versionEditSchema, type EditorDoc } from "./types";
 
 const doc = (text: string): EditorDoc => ({
   words: text.split(" ").map((t, i) => ({ id: `w${i}`, clipId: "c", text: t, start: i * 0.4, end: i * 0.4 + 0.3, confidence: 1 })),
@@ -15,6 +15,27 @@ const doc = (text: string): EditorDoc => ({
   linkCuts: false,
 });
 const said = (d: EditorDoc) => E.wordsOf(d).map((w) => w.text).join(" ");
+
+describe("style of one version", () => {
+  const big = { ...DEFAULT_STYLE, font: { ...DEFAULT_STYLE.font, size: 0.1 } };
+  it("keeps only what differs, so the rest follows the client", () => {
+    const d = E.setVersionStyle(doc("hoi"), DEFAULT_STYLE, big);
+    expect(d.edit.style).toEqual({ font: big.font });
+    expect(d.edit.position).toBeNull();
+    expect(E.versionStyle({ ...DEFAULT_STYLE, color: "#FF0000" }, d.edit)).toMatchObject({ color: "#FF0000", font: big.font });
+    expect(versionEditSchema.parse(JSON.parse(JSON.stringify(d.edit)))).toEqual(d.edit);
+  });
+  it("is clean again when put back, and keeps the position apart", () => {
+    const moved = E.setVersionStyle(doc("hoi"), DEFAULT_STYLE, { ...big, position: { x: 0.5, y: 0.2 } });
+    expect(moved.edit.position).toEqual({ x: 0.5, y: 0.2 });
+    expect(moved.edit.style).not.toHaveProperty("position");
+    expect(E.setVersionStyle(moved, DEFAULT_STYLE, DEFAULT_STYLE).edit).toEqual(doc("hoi").edit);
+  });
+  it("loads a version from before this existed", () => {
+    const { style: _, ...old } = doc("hoi").edit;
+    expect(versionEditSchema.parse(old).style).toEqual({});
+  });
+});
 
 describe("text", () => {
   it("hides without touching the video, and brings it back", () => {

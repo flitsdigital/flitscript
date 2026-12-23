@@ -321,3 +321,8 @@ Vercel bundelt de functies niet, en Node raadt geen extensies. Zonder `.js` werk
 - Wie zijn werkruimte verwijdert en een nieuwe maakt, krijgt pas de volgende maand weer minuten. Anders was opnieuw beginnen een manier om onbeperkt te transcriberen.
 - De betaalde plannen en de Stripe-code op de server blijven staan voor later.
 - Onze eigen werkruimte staat op het plan `unlimited`: geen limieten. Dat plan is met de hand in de database gezet en niet te kiezen in de app.
+
+## 2026-12-23 — Stijl per versie en exportstatus
+- Een versie kan haar stijl aanpassen zonder de stijl van de klant te wijzigen (`edit.style`). We bewaren alleen de onderdelen die afwijken; de rest blijft de stijl van de klant volgen. De positie stond al apart in `edit.position`.
+- Een andere stijl kiezen wist de eigen aanpassingen, zodat je krijgt wat het voorbeeld laat zien. De positie blijft staan. Ongedaan maken kan.
+- Bovenin de editor staat hoe ver een export is, met de resterende tijd. Een klik toont alle exports van dit tabblad.

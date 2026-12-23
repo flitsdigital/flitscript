@@ -3,8 +3,8 @@ import { invalidate } from "../data/queries";
 import type { Json } from "../data/schema";
 import { carryHidden, searchText } from "../engine/edits";
 import { totalDuration } from "../engine/timeline";
+import { same } from "../engine/same";
 import { versionEditSchema, type EditorDoc, type Format, type VersionEdit, type Word } from "../engine/types";
-import { same } from "./same";
 
 export type Version = { id: string; name: string; position: number; rev: number; format: Format; styleId: string | null; linkCuts: boolean; edit: VersionEdit };
 export type SaveState = "ok" | "failed" | "conflict";

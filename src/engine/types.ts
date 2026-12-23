@@ -36,6 +36,8 @@ export type VersionEdit = {
   blockTiming: Record<string, { start: number; end: number; last?: string }>;
   /** Caption centre as a fraction of the frame; null follows the style. */
   position: { x: number; y: number } | null;
+  /** What this version changes about its style. The rest keeps following the style of the client. */
+  style: Partial<Omit<CaptionStyle, "position">>;
   background: { type: "blur" } | { type: "color"; color: string };
   /** Top to bottom. */
   layers: Layer[];
@@ -100,6 +102,7 @@ export const versionEditSchema = z.object({
   breaks: z.record(z.string(), z.enum(["split", "join"])).catch({}),
   blockTiming: z.record(z.string(), z.object({ start: z.number(), end: z.number(), last: z.string().optional() })).catch({}),
   position: z.object({ x: z.number(), y: z.number() }).nullable().catch(null),
+  style: captionStyleSchema.omit({ position: true }).partial().catch({}),
   background: z.union([z.object({ type: z.literal("blur") }), z.object({ type: z.literal("color"), color })]).catch({ type: "blur" }),
   layers: z
     .array(z.object({ id: z.enum(["captions", "progress", "video"]), visible: z.boolean(), locked: z.boolean() }))
@@ -121,6 +124,7 @@ export const emptyEdit = (segments: Segment[]): VersionEdit => ({
   breaks: {},
   blockTiming: {},
   position: null,
+  style: {},
   background: { type: "blur" },
   layers: defaultLayers(),
 });

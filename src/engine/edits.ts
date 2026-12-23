@@ -1,6 +1,7 @@
 import { ENDS_SENTENCE, timelineWords, type TimedWord } from "./blocks";
 import { extractRange, insertAt, place, removeRange } from "./timeline";
-import type { EditorDoc, Segment, VersionEdit, Word } from "./types";
+import { same } from "./same";
+import type { CaptionStyle, EditorDoc, Segment, VersionEdit, Word } from "./types";
 
 // Every change in the editor is a pure function doc -> doc, so undo is just keeping old docs.
 
@@ -22,6 +23,15 @@ export function toggleAccent(doc: EditorDoc, ids: readonly string[]): EditorDoc 
 export function setEmoji(doc: EditorDoc, id: string, emoji: string | null): EditorDoc {
   const rest = without(doc.edit.emojis, [id]);
   return edit(doc, { emojis: emoji ? { ...rest, [id]: emoji } : rest });
+}
+
+/** How a version looks: the style of the client with what this version changes about it. The position is apart, in `edit.position`. */
+export const versionStyle = (base: CaptionStyle, { style }: VersionEdit): CaptionStyle => ({ ...base, ...style });
+
+/** Makes this version look like `next`, keeping only what differs from the style of the client. */
+export function setVersionStyle(doc: EditorDoc, base: CaptionStyle, { position, ...next }: CaptionStyle): EditorDoc {
+  const style = Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, base[key as keyof CaptionStyle])));
+  return edit(doc, { style, position: same(position, base.position) ? null : position });
 }
 
 /**

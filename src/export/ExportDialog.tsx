@@ -56,7 +56,7 @@ export function ExportDialog({ project, versionId, onClose }: { project: Project
         chosen.map((v) => v.id),
         { ...settings, short },
       );
-      if (video4) toast.info(chosen.length > 1 ? `${chosen.length} exports lopen. Je kunt gewoon verder werken.` : "De export loopt. Je kunt gewoon verder werken.");
+      if (video4) toast.info(chosen.length > 1 ? `${chosen.length} exports lopen. Bovenin zie je hoe ver ze zijn.` : "De export loopt. Bovenin zie je hoe ver hij is.");
       onClose();
     } catch (error) {
       toast.error(error);

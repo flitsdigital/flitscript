@@ -310,12 +310,12 @@ export function ContextMenu({ children, items: list, onOpen }: { children: React
 }
 const LazyItems = ({ list }: { list: () => readonly MenuItem[] }) => items(list(), C);
 
-export function Popover({ trigger, children, align = "center", side, className, open, onOpenChange }: { trigger: ReactNode; children: ReactNode; align?: "start" | "center" | "end"; side?: "top" | "right" | "bottom" | "left"; className?: string; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+export function Popover({ trigger, children, align = "center", side, className, open, onOpenChange, keepFocus }: { trigger: ReactNode; children: ReactNode; /** Leaves the focus on the trigger, for when the first button inside is one you should not press by accident. */ keepFocus?: boolean; align?: "start" | "center" | "end"; side?: "top" | "right" | "bottom" | "left"; className?: string; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   return (
     <P.Root open={open} onOpenChange={onOpenChange}>
       <P.Trigger asChild>{trigger}</P.Trigger>
       <P.Portal>
-        <P.Content align={align} side={side} sideOffset={8} collisionPadding={12} className={cn(FLOAT, "origin-(--radix-popover-content-transform-origin) p-3 focus-visible:outline-none", className)}>
+        <P.Content onOpenAutoFocus={keepFocus ? (e) => e.preventDefault() : undefined} align={align} side={side} sideOffset={8} collisionPadding={12} className={cn(FLOAT, "origin-(--radix-popover-content-transform-origin) p-3 focus-visible:outline-none", className)}>
           {children}
         </P.Content>
       </P.Portal>

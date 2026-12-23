@@ -8,6 +8,7 @@ import type { Json } from "../data/schema";
 import { exportName, resolutionLabel, resolutionsFor, toSrt, toVtt } from "../engine/output";
 import { DEFAULT_STYLE } from "../engine/presets";
 import { buildScene, frameSize, type SceneInput } from "../engine/scene";
+import { versionStyle } from "../engine/edits";
 import { versionEditSchema, type Format, type Word } from "../engine/types";
 import { loadClientFonts, withKnownFont } from "../fonts/client-fonts";
 import { ensureFont, fontSource } from "../fonts/fonts";
@@ -68,7 +69,8 @@ export async function exportVersions(versionIds: readonly string[], settings: Ex
   const clips = clipRows.map((c) => ({ ...c, meta: c.meta as unknown as VideoMeta }));
   const work: Work[] = rows.map((v) => {
     const edit = versionEditSchema.parse(v.edit);
-    const style = withKnownFont((styles.find((s) => s.id === v.caption_style_id) ?? styles.find((s) => s.id === client.default_style_id))?.config ?? DEFAULT_STYLE);
+    const base = (styles.find((s) => s.id === v.caption_style_id) ?? styles.find((s) => s.id === client.default_style_id))?.config ?? DEFAULT_STYLE;
+    const style = withKnownFont(versionStyle(base, edit));
     const { meta } = mainClip(clips, edit.segments);
     const options = resolutionsFor(meta);
     const short = Math.min(settings.short, options.at(-1)!);
@@ -195,15 +197,19 @@ async function produce({ id, settings, scene, clips, fileName }: Work, signal: A
     },
     (p) => {
       const elapsed = (Date.now() - started) / 1000;
-      report(p, p > 0.03 && elapsed > 3 ? (elapsed / p) * (1 - p) : null);
+      report(p, p > 0.03 && elapsed > 1 ? (elapsed / p) * (1 - p) : null);
     },
     signal,
   );
 }
 
-/** "nog 1:20", or nothing while it can't be said yet. */
-export const statusOf = (job: ExportJob) =>
-  job.status === "queued" ? "Wacht" : job.status === "saving" ? "Bewaren" : job.secondsLeft === null ? "Exporteren" : `Nog ${job.secondsLeft < 60 ? `${Math.max(1, Math.round(job.secondsLeft))} sec` : clock(job.secondsLeft)}`;
+/** "43% · nog 1:20"; the time follows once it can be said. */
+export function statusOf({ status, progress, secondsLeft: left }: ExportJob): string {
+  if (status === "queued") return "Wacht";
+  const done = `${Math.floor(progress * 100)}%`;
+  if (status === "saving") return `Bewaren · ${done}`;
+  return left === null ? `Exporteren · ${done}` : `${done} · nog ${left < 60 ? `${Math.max(1, Math.round(left))} sec` : clock(left)}`;
+}
 
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", (e) => {
